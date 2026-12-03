@@ -14,9 +14,16 @@ I telefoni dei clienti devono essere sullo STESSO Wi-Fi del PC.
 
 VERSIONE ONLINE (senza Wi-Fi nel locale)
 ----------------------------------------
-Lo stesso codice si puo' pubblicare gratis su Render (render.com).
-Online il QR punta a un indirizzo fisso (es. https://synergykar.onrender.com)
-che puoi stampare una volta e lasciare sui tavoli. I clienti usano i dati mobili.
-Imposta ADMIN_PIN nelle variabili d'ambiente di Render.
-Apri la dashboard gestore 5 minuti prima della serata e tienila aperta:
-il servizio gratuito si "addormenta" dopo 15 minuti senza visite e perde i dati.
+1) Crea un account gratuito su https://render.com (nessuna carta di credito)
+2) Apri la pagina del progetto su GitHub:
+   https://github.com/itrv2245/Synergy-Tool-Kar
+   e clicca il pulsante "Deploy to Render"
+3) Come nome scrivi quello del tuo locale (es. karaoke-bar-mario):
+   diventa il tuo indirizzo, es. https://karaoke-bar-mario.onrender.com
+4) In ADMIN_PIN scrivi il tuo PIN segreto, poi clicca Deploy
+5) Quando compare "Live", apri https://<tuo-indirizzo>.onrender.com/admin
+6) Premi "QR clienti" > "Schermo intero / stampa": il QR punta gia' al tuo
+   indirizzo. Stampalo e lascialo sui tavoli: non cambia mai.
+
+Il servizio gratuito si "addormenta" dopo 15 minuti senza visite e perde i dati:
+apri la dashboard gestore 5 minuti prima della serata e tienila aperta.

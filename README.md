@@ -72,15 +72,31 @@ Niente app da installare per i clienti, niente database, niente costi.
 > I telefoni dei clienti devono essere collegati allo **stesso Wi‑Fi** del PC.
 
 ### Opzione B: online gratis (senza Wi‑Fi nel locale)
-Pubblicata su [Render](https://render.com) (piano gratuito), la webapp ha un indirizzo fisso tipo `https://nome.onrender.com`. Puoi stampare il QR una volta sola e lasciarlo sui tavoli, e i clienti usano i dati mobili.
+Pubblicata su [Render](https://render.com) (piano gratuito), la webapp ha un indirizzo fisso tipo `https://nome-del-locale.onrender.com`. I clienti usano i dati mobili e puoi stampare il QR una volta sola e lasciarlo sui tavoli.
 
-1. Crea un account su Render e collega GitHub
-2. **New → Web Service** → scegli questo repository
-3. Runtime **Node**, Build command: *(vuoto)*, Start command: `node server.js`, piano **Free**
-4. In **Environment** aggiungi `ADMIN_PIN` con il tuo PIN segreto
-5. Apri `https://<tuo-servizio>.onrender.com/admin`
+**Metodo veloce (consigliato)**
 
-> ⚠️ Sul piano gratuito il servizio si "addormenta" dopo 15 minuti senza visite e i dati si azzerano. Apri la dashboard gestore qualche minuto prima della serata e **lasciala aperta**: mantiene il servizio attivo.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/itrv2245/Synergy-Tool-Kar)
+
+1. Crea un account gratuito su [Render](https://render.com) (puoi entrare con Google o GitHub; non serve la carta di credito)
+2. Clicca il pulsante **Deploy to Render** qui sopra
+3. Nel campo **Blueprint Name** e nel nome del servizio scrivi il nome del tuo locale, es. `karaoke-bar-mario`: **diventerà il tuo indirizzo** (`https://karaoke-bar-mario.onrender.com`)
+4. Nel campo **ADMIN_PIN** scrivi il PIN segreto del gestore
+5. Clicca **Deploy** e aspetta 2-3 minuti, finché compare **Live**
+
+**Metodo manuale**
+1. Fai il **Fork** di questo repository sul tuo account GitHub
+2. Su Render: **New → Web Service** → scegli il tuo fork
+3. Language **Node**, Build command `npm install`, Start command `node server.js`, piano **Free**, regione **Frankfurt**
+4. In **Environment Variables** aggiungi `ADMIN_PIN` con il tuo PIN segreto
+5. Clicca **Deploy Web Service**
+
+**Dopo la pubblicazione**
+- Dashboard gestore: `https://<tuo-indirizzo>.onrender.com/admin`
+- Nella dashboard premi **QR clienti** → **Schermo intero / stampa**: il QR punta già al tuo indirizzo, stampalo e mettilo sui tavoli
+- Il QR non cambia mai, finché non cambi il nome del servizio
+
+> ⚠️ Sul piano gratuito il servizio si "addormenta" dopo 15 minuti senza visite: la prima apertura può richiedere fino a un minuto e i dati si azzerano. Apri la dashboard gestore 5 minuti prima della serata e **lasciala aperta**: mantiene il servizio sveglio.
 
 ---
 
