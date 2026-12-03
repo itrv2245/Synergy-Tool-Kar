@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0b1a">
+<title>Gestore - Serata Musicale</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px 60px; }
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px; margin: 0 -16px 16px;
+    background: rgba(15, 11, 26, .9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  }
+  header .spacer { flex: 1; }
+  .tabs { display: flex; gap: 6px; background: var(--bg2); border: 1px solid var(--line); padding: 4px; border-radius: 14px; }
+  .tabs button { border: 0; background: transparent; color: var(--muted); font-weight: 700; padding: 9px 14px; border-radius: 10px; display: flex; gap: 8px; align-items: center; }
+  .tabs button.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .badge { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .16); font-size: 12px; }
+  .tabs button:not(.active) .badge.new { background: var(--accent); color: #fff; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.15); } }
+  .conn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .toolbar .spacer { flex: 1; }
+
+  .section-title { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .section-title .count { color: var(--text); }
+
+  .row {
+    display: grid; grid-template-columns: 54px 1fr auto; gap: 14px; align-items: center;
+    padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-bottom: 8px;
+    transition: background .2s, border-color .2s;
+  }
+  .row .num { font-size: 22px; font-weight: 800; color: var(--muted); text-align: center; }
+  .row .who { font-size: 21px; font-weight: 800; overflow-wrap: anywhere; line-height: 1.2; }
+  .row .what { font-size: 16px; margin-top: 3px; overflow-wrap: anywhere; }
+  .row .what .artist { color: var(--muted); }
+  .row .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .row .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .row.next { border-color: var(--accent); background: linear-gradient(90deg, rgba(255, 61, 154, .18), var(--card) 60%); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .row.next .num { color: var(--accent); }
+  .row.skipped { background: var(--warnbg); border-color: rgba(255, 176, 32, .4); }
+  .row.skipped .num { color: var(--warn); }
+  .row.done { background: var(--okbg); border-color: rgba(47, 210, 127, .35); }
+  .row.done .num { color: var(--ok); }
+  .row.done .who { color: var(--ok); }
+  .row.done .what { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .75; }
+  .row.fresh { animation: fresh 1.6s ease-out; }
+  @keyframes fresh { from { background: rgba(124, 92, 255, .45); } }
+
+  .grow .who { font-size: 18px; }
+  .grow .answer { font-size: 20px; font-weight: 700; margin-top: 3px; overflow-wrap: anywhere; }
+  .grow.first { border-color: var(--ok); }
+  .grow.hit { background: var(--okbg); border-color: var(--ok); }
+
+  @media (max-width: 720px) {
+    header.top { gap: 8px; }
+    header .brand small { display: none; }
+    .tabs { order: 5; width: 100%; }
+    .tabs button { flex: 1; justify-content: center; }
+    .row { grid-template-columns: 40px 1fr; gap: 10px; padding: 12px; }
+    .row .acts { grid-column: 1 / -1; justify-content: stretch; }
+    .row .acts { flex-wrap: nowrap; gap: 6px; }
+    .row .acts .btn { flex: 1 1 0; min-width: 0; padding: 11px 6px; font-size: 14px; }
+    .row .acts .btn.icon { flex: 0 0 42px; min-width: 42px; padding: 11px 0; }
+    #connText { display: none; }
+    .tabs button { white-space: nowrap; }
+  }
+  @media (max-width: 430px) {
+    .row .acts { display: grid; grid-template-columns: repeat(6, 1fr); }
+    .row .acts .btn { grid-column: span 3; }
+    .row .acts .btn.icon { grid-column: span 2; min-width: 0; }
+    #view-karaoke .row.done .acts .btn, #view-karaoke .row.done .acts .btn.icon,
+    #view-games .row .acts .btn.icon { grid-column: span 3; }
+    .row .who { font-size: 19px; }
+    .toolbar .btn { flex: 1; }
+    .toolbar .spacer { display: none; }
+  }
+
+  @media (max-width: 400px) { .hide-sm { display: none; } }
+  /* login */
+  .login { max-width: 380px; margin: 12vh auto 0; }
+  .login h2 { margin: 18px 0 4px; }
+
+  /* qr */
+  #qrBox { background: #fff; border-radius: 16px; padding: 16px; display: grid; place-items: center; margin: 14px 0; }
+  #qrBox svg { width: 100%; max-width: 300px; height: auto; display: block; }
+  .url { font-family: ui-monospace, Consolas, monospace; font-size: 17px; text-align: center; word-break: break-all; font-weight: 700; }
+  select { width: 100%; font-size: 15px; padding: 10px; border-radius: 10px; background: #120d22; color: var(--text); border: 1px solid var(--line); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div class="wrap" id="loginView" hidden>
+  <form class="card login" id="loginForm">
+    <div class="brand"><div class="logo">🎛️</div><div>Area gestore<small>Serata Musicale</small></div></div>
+    <h2>Inserisci il PIN</h2>
+    <p class="muted" style="margin:0">Lo trovi nella finestra nera del programma sul PC.</p>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+    <button class="btn primary big" type="submit">Entra</button>
+    <div id="loginMsg"></div>
+  </form>
+</div>
+
+<!-- ===================== DASHBOARD ===================== -->
+<div class="wrap" id="appView" hidden>
+  <header class="top">
+    <div class="brand"><div class="logo">🎛️</div><div>Gestore<small>Serata Musicale</small></div></div>
+    <div class="tabs">
+      <button type="button" data-tab="karaoke" class="active">🎤 Karaoke <span class="badge" id="kBadge">0</span></button>
+      <button type="button" data-tab="games">🧩 Giochi <span class="badge" id="gBadge">0</span></button>
+    </div>
+    <div class="spacer"></div>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connText">…</span></div>
+    <button class="btn" id="qrBtn" type="button">▦ QR<span class="hide-sm">clienti</span></button>
+  </header>
+
+  <!-- KARAOKE -->
+  <section id="view-karaoke">
+    <div class="toolbar">
+      <label class="switch"><input type="checkbox" id="kOpen"><span class="track"></span><span id="kOpenTxt">Prenotazioni aperte</span></label>
+      <div class="spacer"></div>
+      <button class="btn" type="button" id="kClearDone">🧹 Togli i cantati</button>
+      <button class="btn danger" type="button" id="kClearAll">🗑️ Svuota tutto</button>
+    </div>
+
+    <div class="section-title">In coda <span class="count" id="cWait">0</span></div>
+    <div id="listWait"></div>
+
+    <div id="skipBox">
+      <div class="section-title">↷ Chiamati ma assenti – da richiamare <span class="count" id="cSkip">0</span></div>
+      <div id="listSkip"></div>
+    </div>
+
+    <div id="doneBox">
+      <div class="section-title">✓ Hanno cantato <span class="count" id="cDone">0</span></div>
+      <div id="listDone"></div>
+    </div>
+  </section>
+
+  <!-- GIOCHI -->
+  <section id="view-games" hidden>
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar" style="margin:0">
+        <div style="flex:1;min-width:220px">
+          <label for="gTitle" style="margin-top:0">Gioco in corso <span class="opt">(lo vedono anche i clienti)</span></label>
+          <input id="gTitle" maxlength="80" placeholder="Es. Indovina la canzone – round 1">
+        </div>
+        <button class="btn" type="button" id="gSaveTitle" style="align-self:flex-end">Salva nome</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label class="switch"><input type="checkbox" id="gOpen"><span class="track"></span><span id="gOpenTxt">Risposte aperte</span></label>
+      <div class="spacer"></div>
+      <input id="gFilter" type="search" placeholder="🔎 Evidenzia risposte che contengono…" style="max-width:320px;padding:10px 12px">
+      <button class="btn primary" type="button" id="gNew">✨ Nuovo gioco</button>
+      <button class="btn danger" type="button" id="gClear">🗑️ Svuota risposte</button>
+    </div>
+    <div class="section-title">Risposte in ordine di arrivo <span class="count" id="cGames">0</span></div>
+    <div id="listGames"></div>
+  </section>
+</div>
+
+<!-- modale QR -->
+<div class="modal-bg" id="qrModal" hidden>
+  <div class="card modal" style="max-width:400px">
+    <h3>Fai inquadrare questo QR</h3>
+    <p class="muted" id="qrWifi" style="margin:0;font-size:14px">I telefoni devono essere collegati allo <b>stesso Wi‑Fi</b> di questo PC.</p>
+    <div id="qrBox"></div>
+    <div class="url" id="qrUrl"></div>
+    <div id="ipPick" hidden>
+      <label for="ipSel">Rete usata</label>
+      <select id="ipSel"></select>
+    </div>
+    <div class="actions">
+      <a class="btn" id="qrFull" href="/qr" target="_blank" rel="noopener">⛶ Schermo intero / stampa</a>
+      <button class="btn primary" type="button" data-close>Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- modale conferma -->
+<div class="modal-bg" id="confirmModal" hidden>
+  <div class="card modal">
+    <h3 id="cfTitle"></h3>
+    <p class="muted" id="cfText" style="margin:0"></p>
+    <div id="cfExtra"></div>
+    <div class="actions">
+      <button class="btn" type="button" id="cfNo">Annulla</button>
+      <button class="btn danger" type="button" id="cfYes">Conferma</button>
+    </div>
+  </div>
+</div>
+
+<script src="/qrcode.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  let pin = store.get('adminPin', '');
+  let data = null;
+  let tab = store.get('adminTab', 'karaoke');
+  let seenK = new Set(), seenG = new Set(), firstLoad = true;
+  let es = null;
+
+  function toast(t) {
+    const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+    setTimeout(() => d.remove(), 2200);
+  }
+  function time(ts, sec) { return new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: sec ? '2-digit' : undefined }); }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(label, cls, title, fn) { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; if (title) b.title = title; b.addEventListener('click', fn); return b; }
+
+  async function api(path, body) {
+    const r = await fetch('/api/admin/' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Pin': pin },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401) { logout('PIN errato o cambiato.'); throw new Error('PIN'); }
+    if (!r.ok) { toast(j.error || 'Errore'); throw new Error(j.error); }
+    return j;
+  }
+
+  // ---------- conferma
+  function confirmBox(title, text, yesLabel, extraNode) {
+    return new Promise((resolve) => {
+      $('cfTitle').textContent = title; $('cfText').textContent = text; $('cfYes').textContent = yesLabel || 'Conferma';
+      $('cfExtra').innerHTML = ''; if (extraNode) $('cfExtra').appendChild(extraNode);
+      $('confirmModal').hidden = false;
+      const done = (v) => { $('confirmModal').hidden = true; $('cfYes').onclick = $('cfNo').onclick = null; resolve(v); };
+      $('cfYes').onclick = () => done(true); $('cfNo').onclick = () => done(false);
+      setTimeout(() => (extraNode && extraNode.querySelector('input') ? extraNode.querySelector('input') : $('cfYes')).focus(), 50);
+    });
+  }
+
+  // ---------- login
+  function logout(m) {
+    pin = ''; store.set('adminPin', '');
+    if (es) { es.close(); es = null; }
+    $('appView').hidden = true; $('loginView').hidden = false;
+    $('loginMsg').innerHTML = m ? '<div class="notice err"></div>' : '';
+    if (m) $('loginMsg').firstChild.textContent = m;
+    $('pin').focus();
+  }
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    pin = $('pin').value.trim();
+    try { await api('info'); store.set('adminPin', pin); start(); } catch (err) {}
+  });
+
+  function start() {
+    $('loginView').hidden = true; $('appView').hidden = false;
+    showTab(tab); connect();
+  }
+
+  // ---------- schede
+  function showTab(t) {
+    tab = t; store.set('adminTab', t);
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
+    $('view-karaoke').hidden = t !== 'karaoke'; $('view-games').hidden = t !== 'games';
+    $(t === 'karaoke' ? 'kBadge' : 'gBadge').classList.remove('new');
+  }
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  // ---------- tempo reale
+  function connect() {
+    if (es) es.close();
+    es = new EventSource('/api/admin/stream?pin=' + encodeURIComponent(pin));
+    es.onopen = () => { $('dot').classList.add('on'); $('connText').textContent = 'in diretta'; };
+    es.onmessage = (ev) => { try { data = JSON.parse(ev.data); render(); } catch (e) {} };
+    es.onerror = () => { $('dot').classList.remove('on'); $('connText').textContent = 'riconnessione…'; };
+  }
+
+  // ---------- karaoke
+  function kRow(k, idx, kind) {
+    const row = el('div', 'row ' + kind);
+    if (!firstLoad && !seenK.has(k.id)) row.classList.add('fresh');
+    row.appendChild(el('div', 'num', kind === 'done' ? '✓' : kind === 'skipped' ? '↷' : String(idx + 1)));
+    const mid = el('div');
+    mid.appendChild(el('div', 'who', k.name));
+    const what = el('div', 'what'); what.appendChild(document.createTextNode('🎵 ' + k.song));
+    if (k.artist) what.appendChild(el('span', 'artist', ' – ' + k.artist));
+    mid.appendChild(what);
+    let meta = 'Inviata alle ' + time(k.ts);
+    if (kind === 'done' && k.doneAt) meta += ' · cantato alle ' + time(k.doneAt);
+    if (kind === 'next') meta = '▶ PROSSIMO · ' + meta;
+    mid.appendChild(el('div', 'meta', meta));
+    row.appendChild(mid);
+    const acts = el('div', 'acts');
+    const act = (p, extra) => api('karaoke/' + p, Object.assign({ id: k.id }, extra || {})).catch(() => {});
+    if (kind === 'next' || kind === 'wait') {
+      acts.append(
+        btn('✓ Cantato', 'ok', 'Segna come cantato', () => act('done')),
+        btn('↷ Assente', 'warn', 'Non c’è: spostalo tra i da richiamare', () => act('skip')),
+        btn('↑', 'icon ghost', 'Sposta su', () => act('move', { dir: 'up' })),
+        btn('↓', 'icon ghost', 'Sposta giù', () => act('move', { dir: 'down' })),
+      );
+    } else if (kind === 'skipped') {
+      acts.append(
+        btn('↩ Richiama', 'primary', 'Rimetti in cima alla coda', () => act('recall')),
+        btn('✓ Cantato', 'ok', 'Segna come cantato', () => act('done')),
+      );
+    } else if (kind === 'done') {
+      acts.append(btn('↶ Annulla', 'ghost', 'Rimetti in coda', () => act('requeue')));
+    }
+    acts.append(btn('🗑', 'icon danger', 'Elimina', async () => {
+      if (await confirmBox('Eliminare la prenotazione?', k.name + ' – ' + k.song, 'Elimina')) act('delete');
+    }));
+    row.appendChild(acts);
+    return row;
+  }
+
+  function renderK() {
+    const all = data.karaoke;
+    const wait = all.filter((k) => k.status === 'waiting');
+    const skip = all.filter((k) => k.status === 'skipped');
+    const done = all.filter((k) => k.status === 'done').sort((a, b) => b.doneAt - a.doneAt);
+    $('cWait').textContent = wait.length; $('cSkip').textContent = skip.length; $('cDone').textContent = done.length;
+    const lw = $('listWait'); lw.innerHTML = '';
+    if (!wait.length) lw.appendChild(el('div', 'empty card', 'Nessuna prenotazione in coda. Fai inquadrare il QR ai clienti! 🎤'));
+    wait.forEach((k, i) => lw.appendChild(kRow(k, i, i === 0 ? 'next' : 'wait')));
+    const ls = $('listSkip'); ls.innerHTML = ''; $('skipBox').hidden = !skip.length;
+    skip.forEach((k, i) => ls.appendChild(kRow(k, i, 'skipped')));
+    const ld = $('listDone'); ld.innerHTML = ''; $('doneBox').hidden = !done.length;
+    done.forEach((k, i) => ld.appendChild(kRow(k, i, 'done')));
+    $('kOpen').checked = data.karaokeOpen;
+    $('kOpenTxt').textContent = data.karaokeOpen ? 'Prenotazioni aperte' : 'Prenotazioni chiuse';
+  }
+
+  // ---------- giochi
+  function renderG() {
+    const list = $('listGames'); list.innerHTML = '';
+    const f = $('gFilter').value.trim().toLowerCase();
+    $('cGames').textContent = data.games.length;
+    if (!data.games.length) list.appendChild(el('div', 'empty card', 'Ancora nessuna risposta. 🧩'));
+    data.games.forEach((g, i) => {
+      const hit = f && g.answer.toLowerCase().includes(f);
+      const row = el('div', 'row grow' + (i === 0 ? ' first' : '') + (hit ? ' hit' : ''));
+      if (!firstLoad && !seenG.has(g.id)) row.classList.add('fresh');
+      row.appendChild(el('div', 'num', i === 0 ? '🥇' : String(i + 1)));
+      const mid = el('div');
+      mid.appendChild(el('div', 'who', g.name));
+      mid.appendChild(el('div', 'answer', g.answer));
+      mid.appendChild(el('div', 'meta', 'Inviata alle ' + time(g.ts, true)));
+      row.appendChild(mid);
+      const acts = el('div', 'acts');
+      acts.append(btn('🗑', 'icon danger', 'Elimina risposta', async () => {
+        if (await confirmBox('Eliminare la risposta?', g.name + ': ' + g.answer, 'Elimina')) api('games/delete', { id: g.id }).catch(() => {});
+      }));
+      row.appendChild(acts);
+      list.appendChild(row);
+    });
+    $('gOpen').checked = data.gamesOpen;
+    $('gOpenTxt').textContent = data.gamesOpen ? 'Risposte aperte' : 'Risposte chiuse';
+    if (document.activeElement !== $('gTitle')) $('gTitle').value = data.gameTitle || '';
+  }
+  $('gFilter').addEventListener('input', () => data && renderG());
+
+  function render() {
+    // badge "nuovo" sulla scheda non visibile
+    const newK = data.karaoke.some((k) => !seenK.has(k.id));
+    const newG = data.games.some((g) => !seenG.has(g.id));
+    renderK(); renderG();
+    $('kBadge').textContent = data.karaoke.filter((k) => k.status === 'waiting').length;
+    $('gBadge').textContent = data.games.length;
+    if (!firstLoad) {
+      if (newK && tab !== 'karaoke') $('kBadge').classList.add('new');
+      if (newG && tab !== 'games') $('gBadge').classList.add('new');
+    }
+    seenK = new Set(data.karaoke.map((k) => k.id)); seenG = new Set(data.games.map((g) => g.id));
+    firstLoad = false;
+  }
+
+  // ---------- pulsanti
+  $('kOpen').addEventListener('change', (e) => api('karaoke/open', { open: e.target.checked }).catch(() => {}));
+  $('gOpen').addEventListener('change', (e) => api('games/open', { open: e.target.checked }).catch(() => {}));
+  $('kClearDone').addEventListener('click', async () => {
+    if (await confirmBox('Togliere chi ha già cantato?', 'Le prenotazioni in coda e gli assenti restano.', 'Togli')) api('karaoke/clear', { scope: 'done' }).catch(() => {});
+  });
+  $('kClearAll').addEventListener('click', async () => {
+    if (await confirmBox('Svuotare tutto il karaoke?', 'Verranno cancellate TUTTE le prenotazioni (in coda, assenti e cantati).', 'Svuota tutto')) api('karaoke/clear', { scope: 'all' }).catch(() => {});
+  });
+  $('gClear').addEventListener('click', async () => {
+    if (await confirmBox('Svuotare le risposte?', 'Verranno cancellate tutte le risposte del gioco.', 'Svuota')) api('games/clear', {}).catch(() => {});
+  });
+  $('gNew').addEventListener('click', async () => {
+    const box = el('div'); const lab = el('label', '', 'Nome del nuovo gioco (facoltativo)'); const inp = el('input');
+    inp.maxLength = 80; inp.placeholder = 'Es. Indovina la canzone – round 2'; box.append(lab, inp);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cfYes').click(); });
+    if (await confirmBox('Iniziare un nuovo gioco?', 'Le risposte attuali verranno cancellate e le risposte saranno riaperte.', 'Inizia', box)) {
+      try { await api('games/clear', { title: inp.value }); await api('games/open', { open: true }); $('gFilter').value = ''; toast('Nuovo gioco pronto!'); } catch (e) {}
+    }
+  });
+  $('gSaveTitle').addEventListener('click', () => api('games/title', { title: $('gTitle').value }).then(() => toast('Nome del gioco salvato')).catch(() => {}));
+  $('gTitle').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('gSaveTitle').click(); });
+
+  // ---------- QR
+  let info = null;
+  function drawQr() {
+    let base;
+    const sel = info.publicUrl ? '' : $('ipSel').value;
+    if (info.publicUrl) base = info.publicUrl;
+    else if (sel) base = 'http://' + sel + ':' + info.port + '/';
+    else base = location.origin + '/';
+    const qr = qrcode(0, 'M'); qr.addData(base); qr.make();
+    $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+    $('qrUrl').textContent = base;
+    $('qrFull').href = '/qr' + (sel ? '?ip=' + encodeURIComponent(sel) : '');
+    store.set('adminIp', sel);
+  }
+  $('qrBtn').addEventListener('click', async () => {
+    try { info = await api('info'); } catch (e) { return; }
+    const sel = $('ipSel'); sel.innerHTML = '';
+    if (info.publicUrl) { $('ipPick').hidden = true; $('qrWifi').hidden = true; drawQr(); $('qrModal').hidden = false; return; }
+    const local = /^(localhost|127\.)/.test(location.hostname);
+    const addrs = info.addresses.slice();
+    // se il gestore è già collegato tramite IP (es. dal telefono) usa quello
+    if (!local && !addrs.some((a) => a.ip === location.hostname)) addrs.unshift({ ip: location.hostname, name: 'attuale' });
+    addrs.forEach((a) => { const o = el('option', '', a.ip + '  (' + a.name + ')'); o.value = a.ip; sel.appendChild(o); });
+    const saved = store.get('adminIp', '');
+    if (!local) sel.value = location.hostname; else if (addrs.some((a) => a.ip === saved)) sel.value = saved;
+    $('ipPick').hidden = addrs.length < 2;
+    if (!addrs.length) { $('qrBox').innerHTML = ''; $('qrUrl').textContent = 'Nessuna rete trovata: collega il PC al Wi‑Fi e riavvia il programma.'; }
+    else drawQr();
+    $('qrModal').hidden = false;
+  });
+  $('ipSel').addEventListener('change', drawQr);
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { b.closest('.modal-bg').hidden = true; }));
+  document.querySelectorAll('.modal-bg').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m && m.id === 'qrModal') m.hidden = true; }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { $('qrModal').hidden = true; if (!$('confirmModal').hidden) $('cfNo').click(); }
+  });
+
+  // ---------- tiene sveglio il server online (i servizi gratuiti si addormentano se nessuno li usa)
+  setInterval(() => { if (pin) fetch('/api/info', { cache: 'no-store' }).catch(() => {}); }, 4 * 60 * 1000);
+
+  // ---------- avvio
+  if (pin) {
+    api('info').then(start).catch((e) => { if (e.message !== 'PIN' && $('appView').hidden) { logout(); $('loginMsg').innerHTML = '<div class="notice err">Server non raggiungibile: il programma è aperto sul PC?</div>'; } });
+  } else logout();
+})();
+</script>
+</body>
+</html>

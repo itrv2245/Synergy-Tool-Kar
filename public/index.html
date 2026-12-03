@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0b1a">
+<title>Serata Musicale</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px calc(110px + env(safe-area-inset-bottom)); }
+  header.top {
+    position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px; margin: 0 -16px 8px;
+    background: rgba(15, 11, 26, .82); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(58, 47, 92, .6);
+  }
+  .conn { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  h1 { font-size: 26px; margin: 18px 0 4px; line-height: 1.15; }
+  .lead { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+
+  /* barra in basso sempre presente */
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(15, 11, 26, .92); backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  }
+  nav.tabs button {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 9px 6px; border-radius: 14px; border: 0; background: transparent; color: var(--muted);
+    font-weight: 700; font-size: 14px; -webkit-tap-highlight-color: transparent;
+  }
+  nav.tabs button .ico { font-size: 22px; line-height: 1; }
+  nav.tabs button.active { background: linear-gradient(135deg, rgba(255, 61, 154, .22), rgba(124, 92, 255, .22)); color: #fff; }
+  @media (min-width: 600px) { nav.tabs { left: 50%; right: auto; width: 520px; transform: translateX(-50%); bottom: 14px; border-radius: 20px; border: 1px solid var(--line); padding-bottom: 10px; } }
+
+  .mine { margin-top: 22px; }
+  #kMsg, #gMsg { scroll-margin-top: 90px; }
+  .mine h2 { font-size: 17px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  .item { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .t1 { font-weight: 700; overflow-wrap: anywhere; }
+  .item .t2 { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .pos { flex: none; min-width: 48px; text-align: center; font-weight: 800; font-size: 20px; color: var(--accent); }
+  .pos small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .game-title { display: inline-block; margin: 4px 0 2px; padding: 6px 12px; border-radius: 10px; background: rgba(124, 92, 255, .18); color: #cfc2ff; font-weight: 700; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">🎤</div><div>Serata Musicale<small>Karaoke &amp; Giochi</small></div></div>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connText">connessione…</span></div>
+  </header>
+
+  <!-- ===================== KARAOKE ===================== -->
+  <section id="view-karaoke">
+    <h1>Prenota il tuo brano</h1>
+    <p class="lead">Compila e invia: il gestore ti chiamerà quando è il tuo turno.</p>
+    <div class="notice warn" id="kClosed" hidden>Le prenotazioni karaoke sono chiuse in questo momento.</div>
+    <form class="card" id="kForm" autocomplete="on" novalidate>
+      <label for="kName">Il tuo nome <span class="req">*</span></label>
+      <input id="kName" name="name" maxlength="40" placeholder="Es. Giulia" autocomplete="given-name" required>
+      <label for="kSong">Titolo del brano <span class="req">*</span></label>
+      <input id="kSong" name="song" maxlength="80" placeholder="Es. Albachiara" autocomplete="off" required>
+      <label for="kArtist">Cantante originale <span class="opt">(facoltativo)</span></label>
+      <input id="kArtist" name="artist" maxlength="60" placeholder="Es. Vasco Rossi" autocomplete="off">
+      <button class="btn primary big" type="submit" id="kBtn">🎤 Prenota</button>
+      <div id="kMsg"></div>
+    </form>
+
+    <div class="mine" id="kMineBox" hidden>
+      <h2>Le tue prenotazioni</h2>
+      <div id="kMine"></div>
+    </div>
+  </section>
+
+  <!-- ===================== GIOCHI ===================== -->
+  <section id="view-games" hidden>
+    <h1>Invia la soluzione</h1>
+    <div id="gTitleBox" hidden><span class="game-title" id="gTitle"></span></div>
+    <p class="lead">Più sei veloce, prima compari nella lista del gestore.</p>
+    <div class="notice warn" id="gClosed" hidden>Le risposte sono chiuse in questo momento. Aspetta il prossimo gioco!</div>
+    <form class="card" id="gForm" autocomplete="on" novalidate>
+      <label for="gName">Il tuo nome <span class="req">*</span></label>
+      <input id="gName" name="name" maxlength="40" placeholder="Es. Giulia" autocomplete="given-name" required>
+      <label for="gAnswer">La tua soluzione <span class="req">*</span></label>
+      <input id="gAnswer" name="answer" maxlength="200" placeholder="Scrivi qui la risposta" autocomplete="off" required>
+      <button class="btn primary big" type="submit" id="gBtn">🚀 Invia risposta</button>
+      <div id="gMsg"></div>
+    </form>
+
+    <div class="mine" id="gMineBox" hidden>
+      <h2>Le tue risposte a questo gioco</h2>
+      <div id="gMine"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button type="button" data-tab="karaoke" class="active"><span class="ico">🎤</span>Karaoke</button>
+  <button type="button" data-tab="games"><span class="ico">🧩</span>Giochi</button>
+</nav>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- memoria locale del telefono (sicura anche se bloccata)
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  let myK = store.get('myKaraoke', []);   // [{id,name,song,artist,ts}]
+  let myG = store.get('myGames', []);     // [{id,answer,ts}]
+  let pub = null;
+
+  // ---------- schede (senza ricaricare la pagina)
+  function showTab(t) {
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
+    $('view-karaoke').hidden = t !== 'karaoke';
+    $('view-games').hidden = t !== 'games';
+    if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  showTab(location.hash === '#games' ? 'games' : 'karaoke');
+
+  // ---------- nome ricordato
+  const savedName = store.get('name', '');
+  $('kName').value = savedName; $('gName').value = savedName;
+  function rememberName(n) { store.set('name', n); if (!$('kName').value) $('kName').value = n; if (!$('gName').value) $('gName').value = n; }
+
+  function msg(el, cls, text) { el.innerHTML = ''; if (!text) return; const d = document.createElement('div'); d.className = 'notice ' + cls; d.textContent = text; el.appendChild(d); }
+  function time(ts) { return new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+
+  async function post(url, data) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(j.error || 'Errore di invio, riprova.');
+    return j;
+  }
+
+  // ---------- karaoke
+  $('kForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('kName').value.trim(), song = $('kSong').value.trim(), artist = $('kArtist').value.trim();
+    if (!name) { msg($('kMsg'), 'err', 'Scrivi il tuo nome.'); $('kName').focus(); return; }
+    if (!song) { msg($('kMsg'), 'err', 'Scrivi il titolo del brano.'); $('kSong').focus(); return; }
+    $('kBtn').disabled = true;
+    try {
+      const j = await post('/api/karaoke', { name, song, artist });
+      myK.push(j.item); store.set('myKaraoke', myK); rememberName(name);
+      $('kSong').value = ''; $('kArtist').value = '';
+      msg($('kMsg'), 'ok', '✅ Prenotazione inviata! Resta nei paraggi, ti chiameremo.');
+      renderK();
+      setTimeout(() => $('kMsg').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    } catch (err) { msg($('kMsg'), 'err', err.message); }
+    finally { setTimeout(() => { $('kBtn').disabled = false; }, 1200); }
+  });
+
+  function renderK() {
+    const box = $('kMine'); box.innerHTML = '';
+    if (pub) {
+      const known = new Set([...pub.queue, ...pub.done, ...pub.skipped]);
+      myK = myK.filter((k) => known.has(k.id)); // rimuove quelle cancellate dal gestore
+      store.set('myKaraoke', myK);
+    }
+    $('kMineBox').hidden = myK.length === 0;
+    [...myK].reverse().forEach((k) => {
+      const row = document.createElement('div'); row.className = 'item';
+      const pos = document.createElement('div'); pos.className = 'pos';
+      const main = document.createElement('div'); main.className = 'main';
+      const t1 = document.createElement('div'); t1.className = 't1'; t1.textContent = k.song;
+      const t2 = document.createElement('div'); t2.className = 't2';
+      t2.textContent = (k.artist ? k.artist + ' · ' : '') + k.name + ' · ' + time(k.ts);
+      main.append(t1, t2);
+      const st = document.createElement('span');
+      if (pub && pub.done.includes(k.id)) { st.className = 'pill ok'; st.textContent = 'Cantato ✓'; pos.textContent = '🎉'; }
+      else if (pub && pub.skipped.includes(k.id)) { st.className = 'pill warn'; st.textContent = 'Ti abbiamo chiamato!'; pos.textContent = '📣'; t2.textContent += ' · avvisa il gestore che ci sei'; }
+      else if (pub) {
+        const i = pub.queue.indexOf(k.id);
+        if (i === 0) { st.className = 'pill accent'; st.textContent = 'Tocca a te!'; pos.innerHTML = '1<small>in coda</small>'; }
+        else { st.className = 'pill'; st.textContent = 'In coda'; pos.innerHTML = (i + 1) + '<small>in coda</small>'; }
+      } else { st.className = 'pill'; st.textContent = '…'; pos.textContent = '·'; }
+      row.append(pos, main, st);
+      box.appendChild(row);
+    });
+  }
+
+  // ---------- giochi
+  $('gForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('gName').value.trim(), answer = $('gAnswer').value.trim();
+    if (!name) { msg($('gMsg'), 'err', 'Scrivi il tuo nome.'); $('gName').focus(); return; }
+    if (!answer) { msg($('gMsg'), 'err', 'Scrivi la soluzione.'); $('gAnswer').focus(); return; }
+    $('gBtn').disabled = true;
+    try {
+      const j = await post('/api/games', { name, answer });
+      myG.push({ id: j.item.id, answer: j.item.answer, ts: j.item.ts }); store.set('myGames', myG); rememberName(name);
+      $('gAnswer').value = '';
+      msg($('gMsg'), 'ok', '✅ Risposta inviata alle ' + time(j.item.ts) + '!');
+      renderG();
+      setTimeout(() => $('gMsg').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    } catch (err) { msg($('gMsg'), 'err', err.message); }
+    finally { setTimeout(() => { $('gBtn').disabled = false; }, 800); }
+  });
+
+  function renderG() {
+    if (pub) { const ids = new Set(pub.gameIds); myG = myG.filter((g) => ids.has(g.id)); store.set('myGames', myG); }
+    const box = $('gMine'); box.innerHTML = '';
+    $('gMineBox').hidden = myG.length === 0;
+    [...myG].reverse().forEach((g) => {
+      const row = document.createElement('div'); row.className = 'item';
+      const main = document.createElement('div'); main.className = 'main';
+      const t1 = document.createElement('div'); t1.className = 't1'; t1.textContent = g.answer;
+      const t2 = document.createElement('div'); t2.className = 't2'; t2.textContent = 'Inviata alle ' + time(g.ts);
+      main.append(t1, t2);
+      const pos = document.createElement('div'); pos.className = 'pos';
+      const i = pub ? pub.gameIds.indexOf(g.id) : -1;
+      pos.innerHTML = i >= 0 ? (i + 1) + '<small>arrivo</small>' : '·';
+      row.append(pos, main);
+      box.appendChild(row);
+    });
+  }
+
+  function applyPublic() {
+    $('kClosed').hidden = pub.karaokeOpen; $('kBtn').disabled = !pub.karaokeOpen;
+    $('gClosed').hidden = pub.gamesOpen; $('gBtn').disabled = !pub.gamesOpen;
+    $('gTitleBox').hidden = !pub.gameTitle; $('gTitle').textContent = pub.gameTitle ? '🧩 ' + pub.gameTitle : '';
+    renderK(); renderG();
+  }
+
+  // ---------- tempo reale
+  let es;
+  function connect() {
+    es = new EventSource('/api/stream');
+    es.onopen = () => { $('dot').classList.add('on'); $('connText').textContent = 'in diretta'; };
+    es.onmessage = (ev) => { try { pub = JSON.parse(ev.data); applyPublic(); } catch (e) {} };
+    es.onerror = () => { $('dot').classList.remove('on'); $('connText').textContent = 'riconnessione…'; };
+  }
+  connect();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && es && es.readyState === 2) connect();
+  });
+  renderK(); renderG();
+})();
+</script>
+</body>
+</html>

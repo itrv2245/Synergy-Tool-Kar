@@ -1,0 +1,338 @@
+// Synergy Tool - Serata Karaoke & Giochi
+// Server locale senza dipendenze: i dati restano solo in memoria (si azzerano alla chiusura).
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+
+const PORT = parseInt(process.env.PORT, 10) || 3000;
+const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
+const THROTTLE_K = process.env.NO_THROTTLE ? 0 : 5000; // anti-spam karaoke (ms)
+const THROTTLE_G = process.env.NO_THROTTLE ? 0 : 2000; // anti-spam giochi (ms)
+// Modalita' online (es. Render): indirizzo pubblico fisso da mettere nel QR
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const ONLINE = !!PUBLIC_URL;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+// ---------------------------------------------------------------- stato in memoria
+const state = {
+  karaoke: [],        // {id, name, song, artist, ts, order, status: waiting|done|skipped, doneAt}
+  games: [],          // {id, name, answer, ts}
+  karaokeOpen: true,
+  gamesOpen: true,
+  gameTitle: '',
+};
+let seq = 0;
+const newId = () => (++seq).toString(36) + crypto.randomBytes(3).toString('hex');
+
+// ---------------------------------------------------------------- utilità
+function lanAddresses() {
+  const out = [];
+  for (const [ifname, list] of Object.entries(os.networkInterfaces())) {
+    for (const a of list || []) {
+      if (a.family !== 'IPv4' && a.family !== 4) continue;
+      if (a.internal) continue;
+      if (a.address.startsWith('169.254.')) continue; // indirizzo "finto" senza rete
+      out.push({ ip: a.address, name: ifname });
+    }
+  }
+  const score = (ip) => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : 3);
+  out.sort((a, b) => score(a.ip) - score(b.ip));
+  return out;
+}
+
+function clean(v, max) {
+  if (typeof v !== 'string') return '';
+  return v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function sendJson(res, code, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (c) => {
+      data += c;
+      if (data.length > 10000) { data = ''; req.destroy(); }
+    });
+    req.on('end', () => {
+      try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); }
+    });
+    req.on('error', () => resolve({}));
+  });
+}
+
+function isAdmin(req, url) {
+  const pin = req.headers['x-admin-pin'] || url.searchParams.get('pin') || '';
+  const a = Buffer.from(String(pin));
+  const b = Buffer.from(ADMIN_PIN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Anti-spam semplice: un invio ogni pochi secondi per indirizzo
+const lastPost = new Map();
+function tooFast(req, kind, ms) {
+  const fwd = ONLINE ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
+  const key = kind + '|' + (fwd || req.socket.remoteAddress || '');
+  const now = Date.now();
+  const prev = lastPost.get(key) || 0;
+  if (now - prev < ms) return true;
+  lastPost.set(key, now);
+  return false;
+}
+
+// ---------------------------------------------------------------- tempo reale (Server-Sent Events)
+const adminClients = new Set();
+const publicClients = new Set();
+
+function karaokeSorted() {
+  return [...state.karaoke].sort((a, b) => a.order - b.order);
+}
+
+function adminSnapshot() {
+  return {
+    karaoke: karaokeSorted(),
+    games: state.games,
+    karaokeOpen: state.karaokeOpen,
+    gamesOpen: state.gamesOpen,
+    gameTitle: state.gameTitle,
+  };
+}
+
+function publicSnapshot() {
+  // Al cliente mandiamo solo l'ordine della coda (id), non i dati degli altri
+  const sorted = karaokeSorted();
+  return {
+    karaokeOpen: state.karaokeOpen,
+    gamesOpen: state.gamesOpen,
+    gameTitle: state.gameTitle,
+    queue: sorted.filter((k) => k.status === 'waiting').map((k) => k.id),
+    done: sorted.filter((k) => k.status === 'done').map((k) => k.id),
+    skipped: sorted.filter((k) => k.status === 'skipped').map((k) => k.id),
+    gameIds: state.games.map((g) => g.id),
+  };
+}
+
+function push(set, data) {
+  const msg = 'data: ' + JSON.stringify(data) + '\n\n';
+  for (const res of set) res.write(msg);
+}
+
+function broadcast() {
+  push(adminClients, adminSnapshot());
+  push(publicClients, publicSnapshot());
+}
+
+function openStream(req, res, set, snapshot) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-store',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.write('retry: 2000\n\n');
+  res.write('data: ' + JSON.stringify(snapshot()) + '\n\n');
+  set.add(res);
+  req.on('close', () => set.delete(res));
+}
+
+// "battito" per tenere vive le connessioni sui telefoni
+setInterval(() => {
+  for (const set of [adminClients, publicClients]) for (const res of set) res.write(': ping\n\n');
+}, 20000);
+
+// ---------------------------------------------------------------- file statici
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+};
+
+function serveStatic(res, pathname) {
+  const routes = { '/': 'index.html', '/admin': 'admin.html', '/qr': 'qr.html' };
+  const rel = routes[pathname] || pathname.replace(/^\/+/, '');
+  const file = path.normalize(path.join(PUBLIC_DIR, rel));
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Pagina non trovata'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(buf);
+  });
+}
+
+function info() {
+  return { port: PORT, publicUrl: PUBLIC_URL ? PUBLIC_URL + '/' : '', addresses: ONLINE ? [] : lanAddresses() };
+}
+
+// ---------------------------------------------------------------- API
+async function handleApi(req, res, url) {
+  const p = url.pathname;
+  const m = req.method;
+
+  // --- pubblico
+  if (m === 'GET' && p === '/api/stream') return openStream(req, res, publicClients, publicSnapshot);
+  if (m === 'GET' && p === '/api/info') return sendJson(res, 200, info());
+
+  if (m === 'POST' && p === '/api/karaoke') {
+    const b = await readBody(req);
+    const name = clean(b.name, 40);
+    const song = clean(b.song, 80);
+    const artist = clean(b.artist, 60);
+    if (!state.karaokeOpen) return sendJson(res, 403, { error: 'Le prenotazioni karaoke sono chiuse in questo momento.' });
+    if (!name || !song) return sendJson(res, 400, { error: 'Nome e titolo del brano sono obbligatori.' });
+    if (tooFast(req, 'k', THROTTLE_K)) return sendJson(res, 429, { error: 'Aspetta qualche secondo prima di inviare di nuovo.' });
+    if (state.karaoke.length >= 1000) return sendJson(res, 503, { error: 'Lista piena, chiedi al gestore.' });
+    const now = Date.now();
+    const item = { id: newId(), name, song, artist, ts: now, order: now, status: 'waiting', doneAt: null };
+    state.karaoke.push(item);
+    broadcast();
+    return sendJson(res, 200, { ok: true, item: { id: item.id, name, song, artist, ts: now } });
+  }
+
+  if (m === 'POST' && p === '/api/games') {
+    const b = await readBody(req);
+    const name = clean(b.name, 40);
+    const answer = clean(b.answer, 200);
+    if (!state.gamesOpen) return sendJson(res, 403, { error: 'Le risposte sono chiuse in questo momento.' });
+    if (!name || !answer) return sendJson(res, 400, { error: 'Nome e soluzione sono obbligatori.' });
+    if (tooFast(req, 'g', THROTTLE_G)) return sendJson(res, 429, { error: 'Aspetta qualche secondo prima di inviare di nuovo.' });
+    if (state.games.length >= 2000) return sendJson(res, 503, { error: 'Lista piena, chiedi al gestore.' });
+    const item = { id: newId(), name, answer, ts: Date.now() };
+    state.games.push(item);
+    broadcast();
+    return sendJson(res, 200, { ok: true, item });
+  }
+
+  // --- admin
+  if (!p.startsWith('/api/admin/')) return sendJson(res, 404, { error: 'Non trovato' });
+  if (!isAdmin(req, url)) return sendJson(res, 401, { error: 'PIN errato' });
+
+  if (m === 'GET' && p === '/api/admin/stream') return openStream(req, res, adminClients, adminSnapshot);
+  if (m === 'GET' && p === '/api/admin/info') {
+    return sendJson(res, 200, info());
+  }
+  if (m !== 'POST') return sendJson(res, 404, { error: 'Non trovato' });
+
+  const b = await readBody(req);
+  const item = b.id ? state.karaoke.find((k) => k.id === b.id) : null;
+
+  switch (p) {
+    case '/api/admin/karaoke/done':
+      if (!item) break;
+      item.status = 'done'; item.doneAt = Date.now();
+      break;
+    case '/api/admin/karaoke/skip':
+      if (!item) break;
+      item.status = 'skipped';
+      break;
+    case '/api/admin/karaoke/recall': {
+      // torna in cima alla coda, pronto per essere richiamato
+      if (!item) break;
+      const waiting = state.karaoke.filter((k) => k.status === 'waiting');
+      const minOrder = waiting.length ? Math.min(...waiting.map((k) => k.order)) : Date.now();
+      item.order = minOrder - 1;
+      item.status = 'waiting'; item.doneAt = null;
+      break;
+    }
+    case '/api/admin/karaoke/requeue':
+      // annulla "fatto": rimette in coda nella sua posizione originale
+      if (!item) break;
+      item.status = 'waiting'; item.doneAt = null;
+      break;
+    case '/api/admin/karaoke/move': {
+      // sposta su/giù di una posizione nella coda di attesa
+      if (!item || item.status !== 'waiting') break;
+      const waiting = state.karaoke.filter((k) => k.status === 'waiting').sort((a, c) => a.order - c.order);
+      const i = waiting.indexOf(item);
+      const j = b.dir === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= waiting.length) break;
+      const other = waiting[j];
+      [item.order, other.order] = [other.order, item.order];
+      break;
+    }
+    case '/api/admin/karaoke/delete':
+      state.karaoke = state.karaoke.filter((k) => k.id !== b.id);
+      break;
+    case '/api/admin/karaoke/clear':
+      if (b.scope === 'done') state.karaoke = state.karaoke.filter((k) => k.status !== 'done');
+      else state.karaoke = [];
+      break;
+    case '/api/admin/karaoke/open':
+      state.karaokeOpen = !!b.open;
+      break;
+    case '/api/admin/games/delete':
+      state.games = state.games.filter((g) => g.id !== b.id);
+      break;
+    case '/api/admin/games/clear':
+      state.games = [];
+      if (typeof b.title === 'string') state.gameTitle = clean(b.title, 80);
+      break;
+    case '/api/admin/games/open':
+      state.gamesOpen = !!b.open;
+      break;
+    case '/api/admin/games/title':
+      state.gameTitle = clean(b.title, 80);
+      break;
+    default:
+      return sendJson(res, 404, { error: 'Non trovato' });
+  }
+  broadcast();
+  return sendJson(res, 200, { ok: true });
+}
+
+// ---------------------------------------------------------------- avvio
+const server = http.createServer((req, res) => {
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch { res.writeHead(400); return res.end(); }
+  if (url.pathname.startsWith('/api/')) {
+    handleApi(req, res, url).catch((e) => { console.error(e); sendJson(res, 500, { error: 'Errore del server' }); });
+  } else if (req.method === 'GET') {
+    serveStatic(res, url.pathname);
+  } else {
+    res.writeHead(405); res.end();
+  }
+});
+server.keepAliveTimeout = 65000;
+
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`\n  La porta ${PORT} e' gia' in uso: probabilmente il programma e' gia' aperto in un'altra finestra.\n`);
+  } else {
+    console.error(e);
+  }
+  process.exit(1);
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  if (ONLINE) {
+    console.log(`Serata Karaoke & Giochi online su ${PUBLIC_URL} (porta ${PORT})`);
+    return;
+  }
+  const ips = lanAddresses();
+  const line = '='.repeat(60);
+  console.log('\n' + line);
+  console.log('  SERATA KARAOKE & GIOCHI  -  Synergy Tool');
+  console.log(line);
+  console.log(`  Dashboard gestore (su questo PC):  http://localhost:${PORT}/admin`);
+  console.log(`  PIN gestore: ${ADMIN_PIN}`);
+  if (ips.length) {
+    console.log('\n  Indirizzo per i clienti (stessa rete Wi-Fi):');
+    for (const a of ips) console.log(`     http://${a.ip}:${PORT}    (${a.name})`);
+  } else {
+    console.log('\n  ATTENZIONE: nessuna rete trovata. Collega il PC al Wi-Fi del locale e riavvia.');
+  }
+  console.log('\n  QR code da mostrare/stampare:  http://localhost:' + PORT + '/qr');
+  console.log('\n  Per chiudere: chiudi questa finestra (i dati della serata verranno cancellati).');
+  console.log(line + '\n');
+});

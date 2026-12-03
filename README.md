@@ -1,0 +1,90 @@
+# 🎤 Serata Karaoke & Giochi
+
+**Parte della suite gratuita [Synergy Tool](https://github.com/itrv2245/SynergyTool)**
+
+Webapp gratuita per gestire una serata musicale nel locale:
+
+- **Karaoke**: i clienti inquadrano un QR code e prenotano il brano dal telefono. Il gestore vede le richieste in tempo reale, in ordine di arrivo.
+- **Giochi**: i clienti inviano la soluzione del gioco in corso. Il gestore vede chi ha risposto e in che ordine.
+
+Niente app da installare per i clienti, niente database, niente costi.
+
+---
+
+## ✨ Funzioni
+
+### Lato cliente (smartphone)
+- Accesso immediato tramite QR code
+- Due schede sempre visibili, **Karaoke** e **Giochi**, senza ricaricare la pagina
+- Karaoke: nome e titolo del brano (obbligatori), cantante originale (facoltativo)
+- Posizione in coda aggiornata in tempo reale ("sei il 3°", "tocca a te!")
+- Giochi: invio della soluzione con orario di arrivo
+- Il nome viene ricordato dal telefono
+
+### Lato gestore (laptop e smartphone)
+- Dashboard protetta da PIN
+- Coda karaoke in ordine di invio, con il **prossimo** evidenziato
+- **✓ Cantato**: la prenotazione viene barrata e il nome evidenziato
+- **↷ Assente**: la persona passa tra i "da richiamare"; **Richiama** la rimette in cima
+- Frecce per spostare le prenotazioni, eliminazione singola
+- Pulsanti **Togli i cantati** e **Svuota tutto**
+- Apertura e chiusura delle prenotazioni e delle risposte
+- Giochi: risposte in ordine cronologico, 🥇 al primo, ricerca che evidenzia le risposte giuste
+- **Nuovo gioco**: svuota le risposte e assegna un nome al round
+- QR code integrato, con una pagina pronta da stampare o proiettare
+
+### Tecnologia
+- Node.js **senza dipendenze esterne**
+- Aggiornamenti in tempo reale (Server‑Sent Events)
+- Dati **solo in memoria**: alla chiusura del programma si cancella tutto (pensato per la singola serata)
+
+---
+
+## 🚀 Come usarla
+
+### Opzione A: sul PC del locale (Wi‑Fi)
+1. Installa [Node.js](https://nodejs.org) (versione LTS)
+2. Scarica questo progetto (pulsante verde **Code → Download ZIP**) ed estrailo
+3. Collega il PC al Wi‑Fi del locale
+4. Doppio clic su **`AVVIA-SERATA.bat`**. Se Windows chiede il permesso del Firewall, consenti l'accesso alle **reti private**
+5. Si apre la dashboard del gestore (PIN predefinito: `1234`, modificabile in `AVVIA-SERATA.bat`)
+6. Premi **QR clienti** e fai inquadrare il codice
+
+> I telefoni dei clienti devono essere collegati allo **stesso Wi‑Fi** del PC.
+
+### Opzione B: online gratis (senza Wi‑Fi nel locale)
+Pubblicata su [Render](https://render.com) (piano gratuito), la webapp ha un indirizzo fisso tipo `https://nome.onrender.com`. Puoi stampare il QR una volta sola e lasciarlo sui tavoli, e i clienti usano i dati mobili.
+
+1. Crea un account su Render e collega GitHub
+2. **New → Web Service** → scegli questo repository
+3. Runtime **Node**, Build command: *(vuoto)*, Start command: `node server.js`, piano **Free**
+4. In **Environment** aggiungi `ADMIN_PIN` con il tuo PIN segreto
+5. Apri `https://<tuo-servizio>.onrender.com/admin`
+
+> ⚠️ Sul piano gratuito il servizio si "addormenta" dopo 15 minuti senza visite e i dati si azzerano. Apri la dashboard gestore qualche minuto prima della serata e **lasciala aperta**: mantiene il servizio attivo.
+
+---
+
+## 🔗 Indirizzi
+
+| Pagina | Indirizzo |
+|---|---|
+| Clienti | `/` |
+| Gestore | `/admin` |
+| QR da stampare | `/qr` |
+
+## ⚙️ Impostazioni (variabili d'ambiente)
+
+| Variabile | Predefinito | Descrizione |
+|---|---|---|
+| `ADMIN_PIN` | `1234` | PIN della dashboard gestore |
+| `PORT` | `3000` | Porta del server |
+| `PUBLIC_URL` | *(auto su Render)* | Indirizzo pubblico da usare nel QR |
+
+---
+
+## 📄 Licenza
+
+Software gratuito e open source, rilasciato con licenza [MIT](LICENSE).
+
+Creato da **Renato** · Synergy Tool
