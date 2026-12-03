@@ -59,6 +59,12 @@
   .grow .answer { font-size: 20px; font-weight: 700; margin-top: 3px; overflow-wrap: anywhere; }
   .grow.first { border-color: var(--ok); }
   .grow.hit { background: var(--okbg); border-color: var(--ok); }
+  .grow.won { border-color: #ffb020; background: linear-gradient(90deg, rgba(255, 176, 32, .22), var(--card) 70%); box-shadow: 0 0 0 1px #ffb020 inset; }
+  .grow.won .meta { color: #ffd27a; font-weight: 700; }
+  .btn.win { background: linear-gradient(135deg, #ffb020, #ff7a3d); color: #2a1300; border: 0; }
+  .btn.donate { background: linear-gradient(135deg, #ff5a8a, #ff3d9a); color: #fff; border: 0; text-decoration: none; }
+  .donate-card { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-top: 30px; flex-wrap: wrap; }
+  .version { text-align: center; color: var(--muted); font-size: 12px; opacity: .6; margin: 30px 0 0; }
 
   @media (max-width: 720px) {
     header.top { gap: 8px; }
@@ -123,6 +129,7 @@
     </div>
     <div class="spacer"></div>
     <div class="conn"><span class="dot" id="dot"></span><span id="connText">…</span></div>
+    <a class="btn donate" id="donateBtn" href="#" target="_blank" rel="noopener" hidden title="Sostieni lo sviluppo di Synergy Tool">❤️<span class="hide-sm">Dona</span></a>
     <button class="btn" id="qrBtn" type="button">▦ QR<span class="hide-sm">clienti</span></button>
   </header>
 
@@ -163,13 +170,18 @@
     <div class="toolbar">
       <label class="switch"><input type="checkbox" id="gOpen"><span class="track"></span><span id="gOpenTxt">Risposte aperte</span></label>
       <div class="spacer"></div>
-      <input id="gFilter" type="search" placeholder="🔎 Evidenzia risposte che contengono…" style="max-width:320px;padding:10px 12px">
+      <input id="gFilter" type="search" placeholder="🔎 Cerca risposta giusta…" style="max-width:320px;padding:10px 12px">
       <button class="btn primary" type="button" id="gNew">✨ Nuovo gioco</button>
       <button class="btn danger" type="button" id="gClear">🗑️ Svuota risposte</button>
     </div>
     <div class="section-title">Risposte in ordine di arrivo <span class="count" id="cGames">0</span></div>
     <div id="listGames"></div>
   </section>
+  <div class="card donate-card" id="donateCard" hidden>
+    <div><b>❤️ Ti è utile Serata Karaoke &amp; Giochi?</b><br><span class="muted">È gratuita e lo resterà. Se vuoi, sostieni lo sviluppo con una piccola donazione.</span></div>
+    <a class="btn donate" id="donateBtn2" href="#" target="_blank" rel="noopener">❤️ Dona</a>
+  </div>
+  <p class="version" id="ver"></p>
 </div>
 
 <!-- modale QR -->
@@ -254,6 +266,7 @@
   function logout(m) {
     pin = ''; store.set('adminPin', '');
     if (es) { es.close(); es = null; }
+    clearInterval(pollTimer); lastRaw = '';
     $('appView').hidden = true; $('loginView').hidden = false;
     $('loginMsg').innerHTML = m ? '<div class="notice err"></div>' : '';
     if (m) $('loginMsg').firstChild.textContent = m;
@@ -266,6 +279,7 @@
   });
 
   function start() {
+    fetch('/api/info').then((r) => r.json()).then((j) => { if (j.donateUrl) ['donateBtn', 'donateBtn2'].forEach((id) => { $(id).href = j.donateUrl; }); $('donateBtn').hidden = $('donateCard').hidden = !j.donateUrl; }).catch(() => {});
     $('loginView').hidden = true; $('appView').hidden = false;
     showTab(tab); connect();
   }
@@ -280,12 +294,29 @@
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
   // ---------- tempo reale
+  let lastRaw = '', pollTimer = null;
+  function receive(raw) {
+    if (raw === lastRaw) return;
+    lastRaw = raw;
+    try { data = JSON.parse(raw); render(); if (data.version) $('ver').textContent = 'Synergy Tool · Serata Karaoke & Giochi v' + data.version; } catch (e) {}
+  }
+  function setConn(on) { $('dot').classList.toggle('on', on); $('connText').textContent = on ? 'in diretta' : 'riconnessione…'; }
+  async function poll() {
+    if (!pin) return;
+    try {
+      const r = await fetch('/api/admin/state', { cache: 'no-store', headers: { 'X-Admin-Pin': pin } });
+      if (r.status === 401) return logout('PIN errato o cambiato.');
+      if (r.ok) { receive(await r.text()); setConn(true); }
+    } catch (e) { setConn(false); }
+  }
   function connect() {
     if (es) es.close();
     es = new EventSource('/api/admin/stream?pin=' + encodeURIComponent(pin));
-    es.onopen = () => { $('dot').classList.add('on'); $('connText').textContent = 'in diretta'; };
-    es.onmessage = (ev) => { try { data = JSON.parse(ev.data); render(); } catch (e) {} };
-    es.onerror = () => { $('dot').classList.remove('on'); $('connText').textContent = 'riconnessione…'; };
+    es.onopen = () => setConn(true);
+    es.onmessage = (ev) => receive(ev.data);
+    es.onerror = () => setConn(false);
+    // riserva: se la diretta si blocca (rete/proxy), aggiorna comunque ogni 3 secondi
+    clearInterval(pollTimer); pollTimer = setInterval(poll, 3000);
   }
 
   // ---------- karaoke
@@ -356,15 +387,18 @@
     if (!data.games.length) list.appendChild(el('div', 'empty card', 'Ancora nessuna risposta. 🧩'));
     data.games.forEach((g, i) => {
       const hit = f && g.answer.toLowerCase().includes(f);
-      const row = el('div', 'row grow' + (i === 0 ? ' first' : '') + (hit ? ' hit' : ''));
+      const row = el('div', 'row grow' + (i === 0 ? ' first' : '') + (hit ? ' hit' : '') + (g.wonAt ? ' won' : ''));
       if (!firstLoad && !seenG.has(g.id)) row.classList.add('fresh');
-      row.appendChild(el('div', 'num', i === 0 ? '🥇' : String(i + 1)));
+      row.appendChild(el('div', 'num', g.wonAt ? '🏆' : String(i + 1)));
       const mid = el('div');
       mid.appendChild(el('div', 'who', g.name));
       mid.appendChild(el('div', 'answer', g.answer));
-      mid.appendChild(el('div', 'meta', 'Inviata alle ' + time(g.ts, true)));
+      mid.appendChild(el('div', 'meta', (g.wonAt ? '🏆 INDOVINATO · ' : (i === 0 ? '⚡ PRIMA RISPOSTA · ' : '')) + 'Inviata alle ' + time(g.ts, true)));
       row.appendChild(mid);
       const acts = el('div', 'acts');
+      acts.append(g.wonAt
+        ? btn('↶ Annulla vittoria', 'ghost', 'Togli il segno di vittoria', () => api('games/win', { id: g.id, won: false }).catch(() => {}))
+        : btn('🏆 Indovinato', 'win', 'Il telefono di chi ha risposto festeggia', () => api('games/win', { id: g.id }).catch(() => {})));
       acts.append(btn('🗑', 'icon danger', 'Elimina risposta', async () => {
         if (await confirmBox('Eliminare la risposta?', g.name + ': ' + g.answer, 'Elimina')) api('games/delete', { id: g.id }).catch(() => {});
       }));

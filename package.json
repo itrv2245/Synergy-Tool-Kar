@@ -1,6 +1,6 @@
 {
   "name": "serata-karaoke-giochi",
-  "version": "1.1.0",
+  "version": "1.10.0",
   "description": "Synergy Tool - Prenotazioni karaoke e risposte ai giochi in tempo reale",
   "main": "server.js",
   "scripts": { "start": "node server.js" },

@@ -9,6 +9,9 @@ const os = require('os');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
+const VERSION = '1.10';
+// Link per le donazioni allo sviluppatore (PayPal.me, Ko-fi, Buy Me a Coffee...). Vuoto = pulsante nascosto.
+const DONATE_URL = String(process.env.DONATE_URL || 'https://paypal.me/RenatoSynergyTool').trim();
 const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
 const THROTTLE_K = process.env.NO_THROTTLE ? 0 : 5000; // anti-spam karaoke (ms)
 const THROTTLE_G = process.env.NO_THROTTLE ? 0 : 2000; // anti-spam giochi (ms)
@@ -103,6 +106,7 @@ function adminSnapshot() {
     karaokeOpen: state.karaokeOpen,
     gamesOpen: state.gamesOpen,
     gameTitle: state.gameTitle,
+    version: VERSION,
   };
 }
 
@@ -119,6 +123,9 @@ function publicSnapshot() {
     // chi e' stato chiamato dal gestore: {id: orario della chiamata}
     called: Object.fromEntries(sorted.filter((k) => k.status === 'waiting' && k.calledAt).map((k) => [k.id, k.calledAt])),
     gameIds: state.games.map((g) => g.id),
+    // risposte segnate come "Indovinato" dal gestore: [{id, name, at}]
+    winners: state.games.filter((g) => g.wonAt).sort((a, b) => a.wonAt - b.wonAt).map((g) => ({ id: g.id, name: g.name, at: g.wonAt })),
+    version: VERSION,
   };
 }
 
@@ -135,7 +142,8 @@ function broadcast() {
 function openStream(req, res, set, snapshot) {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
-    'Cache-Control': 'no-store',
+    'Content-Encoding': 'identity',
+    'Cache-Control': 'no-store, no-transform',
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   });
@@ -174,7 +182,7 @@ function serveStatic(res, pathname) {
 }
 
 function info() {
-  return { port: PORT, publicUrl: PUBLIC_URL ? PUBLIC_URL + '/' : '', addresses: ONLINE ? [] : lanAddresses() };
+  return { version: VERSION, donateUrl: /^https:\/\//.test(DONATE_URL) ? DONATE_URL : '', port: PORT, publicUrl: PUBLIC_URL ? PUBLIC_URL + '/' : '', addresses: ONLINE ? [] : lanAddresses() };
 }
 
 // ---------------------------------------------------------------- API
@@ -184,6 +192,7 @@ async function handleApi(req, res, url) {
 
   // --- pubblico
   if (m === 'GET' && p === '/api/stream') return openStream(req, res, publicClients, publicSnapshot);
+  if (m === 'GET' && p === '/api/state') return sendJson(res, 200, publicSnapshot());
   if (m === 'GET' && p === '/api/info') return sendJson(res, 200, info());
 
   if (m === 'POST' && p === '/api/karaoke') {
@@ -210,7 +219,7 @@ async function handleApi(req, res, url) {
     if (!name || !answer) return sendJson(res, 400, { error: 'Nome e soluzione sono obbligatori.' });
     if (tooFast(req, 'g', THROTTLE_G)) return sendJson(res, 429, { error: 'Aspetta qualche secondo prima di inviare di nuovo.' });
     if (state.games.length >= 2000) return sendJson(res, 503, { error: 'Lista piena, chiedi al gestore.' });
-    const item = { id: newId(), name, answer, ts: Date.now() };
+    const item = { id: newId(), name, answer, ts: Date.now(), wonAt: null };
     state.games.push(item);
     broadcast();
     return sendJson(res, 200, { ok: true, item });
@@ -221,6 +230,7 @@ async function handleApi(req, res, url) {
   if (!isAdmin(req, url)) return sendJson(res, 401, { error: 'PIN errato' });
 
   if (m === 'GET' && p === '/api/admin/stream') return openStream(req, res, adminClients, adminSnapshot);
+  if (m === 'GET' && p === '/api/admin/state') return sendJson(res, 200, adminSnapshot());
   if (m === 'GET' && p === '/api/admin/info') {
     return sendJson(res, 200, info());
   }
@@ -282,6 +292,13 @@ async function handleApi(req, res, url) {
     case '/api/admin/karaoke/open':
       state.karaokeOpen = !!b.open;
       break;
+    case '/api/admin/games/win': {
+      // "Indovinato!": il telefono di chi ha risposto festeggia
+      const g = state.games.find((x) => x.id === b.id);
+      if (!g) break;
+      g.wonAt = b.won === false ? null : Date.now();
+      break;
+    }
     case '/api/admin/games/delete':
       state.games = state.games.filter((g) => g.id !== b.id);
       break;
@@ -327,13 +344,13 @@ server.on('error', (e) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   if (ONLINE) {
-    console.log(`Serata Karaoke & Giochi online su ${PUBLIC_URL} (porta ${PORT})`);
+    console.log(`Serata Karaoke & Giochi v${VERSION} online su ${PUBLIC_URL} (porta ${PORT})`);
     return;
   }
   const ips = lanAddresses();
   const line = '='.repeat(60);
   console.log('\n' + line);
-  console.log('  SERATA KARAOKE & GIOCHI  -  Synergy Tool');
+  console.log('  SERATA KARAOKE & GIOCHI  v' + VERSION + '  -  Synergy Tool');
   console.log(line);
   console.log(`  Dashboard gestore (su questo PC):  http://localhost:${PORT}/admin`);
   console.log(`  PIN gestore: ${ADMIN_PIN}`);

@@ -58,6 +58,17 @@
   .call-song { font-size: 18px; margin-top: 6px; opacity: .95; overflow-wrap: anywhere; }
   .call-hint { font-size: 16px; opacity: .9; margin: 18px 0 0; }
   .call-ok { background: #fff; color: #7c2a8f; border: 0; font-size: 20px; padding: 18px; margin-top: 24px; }
+  .call-overlay.win { background: linear-gradient(135deg, #ffb020, #ff3d9a 55%, #7c5cff); }
+  .call-overlay.win .call-mic { animation: bounce .6s infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-14px) scale(1.08); } }
+  .call-ok { color: #7c2a8f; }
+  .confetti { display: none; font-size: 34px; letter-spacing: 6px; margin-bottom: 8px; animation: bounce .5s infinite alternate; }
+  .call-overlay.win .confetti { display: block; }
+  .winners { margin: 10px 0 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(255, 176, 32, .22), rgba(255, 61, 154, .18)); border: 1px solid rgba(255, 176, 32, .5); font-weight: 700; color: #ffd27a; overflow-wrap: anywhere; }
+  .item.won { border-color: #ffb020; background: linear-gradient(90deg, rgba(255, 176, 32, .2), var(--card)); }
+  .pill.gold { background: rgba(255, 176, 32, .2); color: #ffd27a; }
+  .donate-link { color: var(--muted); font-size: 13px; text-decoration: none; border-bottom: 1px dashed rgba(168, 156, 200, .5); }
+  .version { text-align: center; color: var(--muted); font-size: 12px; opacity: .6; margin: 28px 0 0; }
   .game-title { display: inline-block; margin: 4px 0 2px; padding: 6px 12px; border-radius: 10px; background: rgba(124, 92, 255, .18); color: #cfc2ff; font-weight: 700; font-size: 14px; }
 </style>
 </head>
@@ -95,6 +106,7 @@
     <h1>Invia la soluzione</h1>
     <div id="gTitleBox" hidden><span class="game-title" id="gTitle"></span></div>
     <p class="lead">Più sei veloce, prima compari nella lista del gestore.</p>
+    <div class="winners" id="gWinners" hidden></div>
     <div class="notice warn" id="gClosed" hidden>Le risposte sono chiuse in questo momento. Aspetta il prossimo gioco!</div>
     <form class="card" id="gForm" autocomplete="on" novalidate>
       <label for="gName">Il tuo nome <span class="req">*</span></label>
@@ -110,15 +122,18 @@
       <div id="gMine"></div>
     </div>
   </section>
+  <p class="version"><a id="donate" class="donate-link" href="#" target="_blank" rel="noopener" hidden>☕ Ti piace l'app? Offri un caffè allo sviluppatore</a></p>
+  <p class="version" id="ver"></p>
 </div>
 
 <div class="call-overlay" id="callOverlay" hidden>
   <div class="call-box">
-    <div class="call-mic">🎤</div>
-    <div class="call-title">TOCCA A TE!</div>
+    <div class="confetti" aria-hidden="true">🎉 ✨ 🎊 ✨ 🎉</div>
+    <div class="call-mic" id="callIcon">🎤</div>
+    <div class="call-title" id="callTitle">TOCCA A TE!</div>
     <div class="call-name" id="callName"></div>
     <div class="call-song" id="callSong"></div>
-    <p class="call-hint">Vai dal gestore, il microfono ti aspetta!</p>
+    <p class="call-hint" id="callHint">Vai dal gestore, il microfono ti aspetta!</p>
     <button class="btn big call-ok" type="button" id="callOk">Arrivo! 🏃</button>
   </div>
 </div>
@@ -141,6 +156,7 @@
   let myK = store.get('myKaraoke', []);   // [{id,name,song,artist,ts}]
   let myG = store.get('myGames', []);     // [{id,answer,ts}]
   let pub = null;
+  const pending = new Set(); // invii appena fatti, in attesa del prossimo aggiornamento
 
   // ---------- schede (senza ricaricare la pagina)
   function showTab(t) {
@@ -178,7 +194,7 @@
     unlockAudio();
     try {
       const j = await post('/api/karaoke', { name, song, artist });
-      myK.push(j.item); store.set('myKaraoke', myK); rememberName(name);
+      myK.push(j.item); pending.add(j.item.id); store.set('myKaraoke', myK); rememberName(name);
       $('kSong').value = ''; $('kArtist').value = '';
       msg($('kMsg'), 'ok', '✅ Prenotazione inviata! Tieni questa pagina aperta: quando è il tuo turno il telefono vibra e suona.');
       renderK();
@@ -191,7 +207,8 @@
     const box = $('kMine'); box.innerHTML = '';
     if (pub) {
       const known = new Set([...pub.queue, ...pub.done, ...pub.skipped]);
-      myK = myK.filter((k) => known.has(k.id)); // rimuove quelle cancellate dal gestore
+      // rimuove quelle cancellate dal gestore (ma non quelle appena inviate, non ancora arrivate nell'aggiornamento)
+      myK = myK.filter((k) => { if (known.has(k.id)) { pending.delete(k.id); return true; } return pending.has(k.id); });
       store.set('myKaraoke', myK);
     }
     $('kMineBox').hidden = myK.length === 0;
@@ -225,11 +242,13 @@
     if (!name) { msg($('gMsg'), 'err', 'Scrivi il tuo nome.'); $('gName').focus(); return; }
     if (!answer) { msg($('gMsg'), 'err', 'Scrivi la soluzione.'); $('gAnswer').focus(); return; }
     $('gBtn').disabled = true;
+    unlockAudio();
     try {
       const j = await post('/api/games', { name, answer });
+      pending.add(j.item.id);
       myG.push({ id: j.item.id, answer: j.item.answer, ts: j.item.ts }); store.set('myGames', myG); rememberName(name);
       $('gAnswer').value = '';
-      msg($('gMsg'), 'ok', '✅ Risposta inviata alle ' + time(j.item.ts) + '!');
+      msg($('gMsg'), 'ok', '✅ Risposta inviata alle ' + time(j.item.ts) + '! Tieni la pagina aperta: se indovini, il telefono festeggia 🎉');
       renderG();
       setTimeout(() => $('gMsg').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     } catch (err) { msg($('gMsg'), 'err', err.message); }
@@ -237,7 +256,7 @@
   });
 
   function renderG() {
-    if (pub) { const ids = new Set(pub.gameIds); myG = myG.filter((g) => ids.has(g.id)); store.set('myGames', myG); }
+    if (pub) { const ids = new Set(pub.gameIds); myG = myG.filter((g) => { if (ids.has(g.id)) { pending.delete(g.id); return true; } return pending.has(g.id); }); store.set('myGames', myG); }
     const box = $('gMine'); box.innerHTML = '';
     $('gMineBox').hidden = myG.length === 0;
     [...myG].reverse().forEach((g) => {
@@ -250,6 +269,10 @@
       const i = pub ? pub.gameIds.indexOf(g.id) : -1;
       pos.innerHTML = i >= 0 ? (i + 1) + '<small>arrivo</small>' : '·';
       row.append(pos, main);
+      if (pub && (pub.winners || []).some((w) => w.id === g.id)) {
+        row.classList.add('won'); pos.textContent = '🏆';
+        const st = document.createElement('span'); st.className = 'pill gold'; st.textContent = 'Indovinato!'; row.appendChild(st);
+      }
       box.appendChild(row);
     });
   }
@@ -258,8 +281,13 @@
     $('kClosed').hidden = pub.karaokeOpen; $('kBtn').disabled = !pub.karaokeOpen;
     $('gClosed').hidden = pub.gamesOpen; $('gBtn').disabled = !pub.gamesOpen;
     $('gTitleBox').hidden = !pub.gameTitle; $('gTitle').textContent = pub.gameTitle ? '🧩 ' + pub.gameTitle : '';
+    const w = pub.winners || [];
+    $('gWinners').hidden = !w.length;
+    $('gWinners').textContent = w.length ? '🏆 Ha indovinato: ' + w.map((x) => x.name).join(', ') + '!' : '';
+    if (w.length > 1) $('gWinners').textContent = '🏆 Hanno indovinato: ' + w.map((x) => x.name).join(', ') + '!';
+    if (pub.version) $('ver').textContent = 'Synergy Tool · Serata Karaoke & Giochi v' + pub.version;
     renderK(); renderG();
-    checkCalls();
+    checkAlerts();
   }
 
   // ---------- "Tocca a te!": avviso a tutto schermo con vibrazione e suono
@@ -287,52 +315,106 @@
     } catch (e) {}
   }
 
-  let ack = store.get('ackCalls', {}); // {id: orario chiamata già vista}
+  function fanfare() {
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime;
+      [[523, 0], [659, 0.15], [784, 0.3], [1047, 0.45], [784, 0.7], [1047, 0.85]].forEach(([f, d], n) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        const len = n === 5 ? 0.5 : 0.14;
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + len);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t + d); o.stop(t + d + len + 0.02);
+      });
+    } catch (e) {}
+  }
+
+  // Avvisi a tutto schermo: "call" = Tocca a te!, "win" = Hai indovinato!
+  const ALERTS = {
+    call: { icon: '🎤', title: 'TOCCA A TE!', hint: 'Vai dal gestore, il microfono ti aspetta!', ok: 'Arrivo! 🏃', tab: '🎤 TOCCA A TE!',
+            vib: [500, 150, 500, 150, 900], sound: beep, every: 2500, max: 30000 },
+    win:  { icon: '🏆', title: 'COMPLIMENTI!', hint: 'Hai indovinato! Passa dal gestore 🎉', ok: 'Grazie! 🎉', tab: '🏆 HAI INDOVINATO!',
+            vib: [200, 80, 200, 80, 200, 80, 700], sound: fanfare, every: 3500, max: 15000 },
+  };
+  let ack = store.get('ackCalls', {});    // {id: orario chiamata già vista}
+  let ackWin = store.get('ackWins', {});  // {id: orario vittoria già vista}
   let alertTimer = null, alertStop = null, titleTimer = null, currentAlert = null;
-  function checkCalls() {
-    if (!pub || !pub.called) return;
-    const mine = myK.find((k) => pub.called[k.id] && ack[k.id] !== pub.called[k.id]);
-    if (mine) showAlert(mine, pub.called[mine.id]);
-    else if (currentAlert && !pub.called[currentAlert.id]) hideAlert(false);
+
+  function checkAlerts() {
+    if (!pub) return;
+    const called = pub.called || {};
+    const wins = {}; (pub.winners || []).forEach((w) => { wins[w.id] = w.at; });
+    // se l'avviso aperto non è più valido (es. il gestore ha annullato), chiudilo
+    if (currentAlert && ((currentAlert.kind === 'call' && called[currentAlert.id] !== currentAlert.at) ||
+                         (currentAlert.kind === 'win' && wins[currentAlert.id] !== currentAlert.at))) hideAlert(false);
+    if (currentAlert) return;
+    const k = myK.find((x) => called[x.id] && ack[x.id] !== called[x.id]);
+    if (k) return showAlert('call', k.id, called[k.id], k.name, '🎵 ' + k.song + (k.artist ? ' – ' + k.artist : ''));
+    const g = myG.find((x) => wins[x.id] && ackWin[x.id] !== wins[x.id]);
+    if (g) return showAlert('win', g.id, wins[g.id], (store.get('name', '') || ''), '✅ “' + g.answer + '”');
   }
   function ring() {
-    try { if (navigator.vibrate) navigator.vibrate([500, 150, 500, 150, 900]); } catch (e) {}
-    beep();
+    if (!currentAlert) return;
+    const a = ALERTS[currentAlert.kind];
+    try { if (navigator.vibrate) navigator.vibrate(a.vib); } catch (e) {}
+    a.sound();
   }
-  function showAlert(k, calledAt) {
-    if (currentAlert && currentAlert.id === k.id && currentAlert.calledAt === calledAt) return;
-    currentAlert = { id: k.id, calledAt };
-    $('callName').textContent = k.name;
-    $('callSong').textContent = '🎵 ' + k.song + (k.artist ? ' – ' + k.artist : '');
-    $('callOverlay').hidden = false;
+  function showAlert(kind, id, at, name, detail) {
+    const a = ALERTS[kind];
+    currentAlert = { kind, id, at };
+    const ov = $('callOverlay');
+    ov.classList.toggle('win', kind === 'win');
+    $('callIcon').textContent = a.icon; $('callTitle').textContent = a.title; $('callHint').textContent = a.hint; $('callOk').textContent = a.ok;
+    $('callName').textContent = name; $('callSong').textContent = detail;
+    ov.hidden = false;
     ring();
     clearInterval(alertTimer); clearTimeout(alertStop); clearInterval(titleTimer);
-    alertTimer = setInterval(ring, 2500);
-    alertStop = setTimeout(() => clearInterval(alertTimer), 30000); // squilla per massimo 30 secondi
-    const base = 'Serata Musicale'; let on = false;
-    titleTimer = setInterval(() => { on = !on; document.title = on ? '🎤 TOCCA A TE!' : base; }, 900);
+    alertTimer = setInterval(ring, a.every);
+    alertStop = setTimeout(() => clearInterval(alertTimer), a.max);
+    let on = false;
+    titleTimer = setInterval(() => { on = !on; document.title = on ? a.tab : 'Serata Musicale'; }, 900);
   }
   function hideAlert(saveAck) {
-    if (saveAck && currentAlert) { ack[currentAlert.id] = currentAlert.calledAt; store.set('ackCalls', ack); }
+    if (saveAck && currentAlert) {
+      if (currentAlert.kind === 'call') { ack[currentAlert.id] = currentAlert.at; store.set('ackCalls', ack); }
+      else { ackWin[currentAlert.id] = currentAlert.at; store.set('ackWins', ackWin); }
+    }
     currentAlert = null;
     $('callOverlay').hidden = true;
     clearInterval(alertTimer); clearTimeout(alertStop); clearInterval(titleTimer);
     document.title = 'Serata Musicale';
     try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    setTimeout(checkAlerts, 300); // se c'è un altro avviso in attesa, mostralo
   }
   $('callOk').addEventListener('click', () => hideAlert(true));
 
-  // ---------- tempo reale
-  let es;
+  // ---------- tempo reale (con riserva: se la diretta si blocca, controlla comunque ogni 3 secondi)
+  let es, lastRaw = '', lastMsgAt = 0;
+  function receive(raw) {
+    lastMsgAt = Date.now();
+    if (raw === lastRaw) return;
+    lastRaw = raw;
+    try { pub = JSON.parse(raw); applyPublic(); } catch (e) {}
+  }
+  function setConn(on) { $('dot').classList.toggle('on', on); $('connText').textContent = on ? 'in diretta' : 'riconnessione…'; }
   function connect() {
+    if (es) es.close();
     es = new EventSource('/api/stream');
-    es.onopen = () => { $('dot').classList.add('on'); $('connText').textContent = 'in diretta'; };
-    es.onmessage = (ev) => { try { pub = JSON.parse(ev.data); applyPublic(); } catch (e) {} };
-    es.onerror = () => { $('dot').classList.remove('on'); $('connText').textContent = 'riconnessione…'; };
+    es.onopen = () => setConn(true);
+    es.onmessage = (ev) => receive(ev.data);
+    es.onerror = () => setConn(false);
+  }
+  async function poll() {
+    try {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      if (r.ok) { receive(await r.text()); setConn(true); }
+    } catch (e) { setConn(false); }
   }
   connect();
+  setInterval(poll, 3000);
+  fetch('/api/info').then((r) => r.json()).then((j) => { if (j.donateUrl) { $('donate').href = j.donateUrl; $('donate').hidden = false; } }).catch(() => {});
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && es && es.readyState === 2) connect();
+    if (document.visibilityState === 'visible') { poll(); if (!es || es.readyState === 2) connect(); }
   });
   renderK(); renderG();
 })();

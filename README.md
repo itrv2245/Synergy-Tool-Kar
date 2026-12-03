@@ -1,5 +1,7 @@
 # 🎤 Serata Karaoke & Giochi
 
+![Versione](https://img.shields.io/badge/versione-1.10-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
+
 **Parte della suite gratuita [Synergy Tool](https://github.com/itrv2245/SynergyTool)**
 
 Webapp gratuita per gestire una serata musicale nel locale:
@@ -20,6 +22,7 @@ Niente app da installare per i clienti, niente database, niente costi.
 - Posizione in coda aggiornata in tempo reale ("sei il 3°", "sei il prossimo!")
 - Quando il gestore preme **Chiama**, il telefono vibra, suona e mostra a tutto schermo **"Tocca a te!"** (la vibrazione funziona su Android; su iPhone ci sono suono e avviso visivo)
 - Giochi: invio della soluzione con orario di arrivo
+- Se il gestore segna la risposta come **Indovinato**, il telefono festeggia con vibrazione, fanfara e "Complimenti!"
 - Il nome viene ricordato dal telefono
 
 ### Lato gestore (laptop e smartphone)
@@ -31,7 +34,8 @@ Niente app da installare per i clienti, niente database, niente costi.
 - Frecce per spostare le prenotazioni, eliminazione singola
 - Pulsanti **Togli i cantati** e **Svuota tutto**
 - Apertura e chiusura delle prenotazioni e delle risposte
-- Giochi: risposte in ordine cronologico, 🥇 al primo, ricerca che evidenzia le risposte giuste
+- Giochi: risposte in ordine cronologico, ricerca che evidenzia le risposte giuste
+- **🏆 Indovinato** su ogni risposta: festeggia il vincitore sul suo telefono (si può annullare)
 - **Nuovo gioco**: svuota le risposte e assegna un nome al round
 - QR code integrato, con una pagina pronta da stampare o proiettare
 
@@ -82,8 +86,19 @@ Pubblicata su [Render](https://render.com) (piano gratuito), la webapp ha un ind
 | `ADMIN_PIN` | `1234` | PIN della dashboard gestore |
 | `PORT` | `3000` | Porta del server |
 | `PUBLIC_URL` | *(auto su Render)* | Indirizzo pubblico da usare nel QR |
+| `DONATE_URL` | `https://paypal.me/RenatoSynergyTool` | Link del pulsante "Dona" |
 
 ---
+
+## ❤️ Sostieni il progetto
+
+Serata Karaoke & Giochi è gratuita e lo resterà. Se ti è utile, puoi offrire un caffè allo sviluppatore:
+
+[![Dona con PayPal](https://img.shields.io/badge/Dona-PayPal-0070ba?logo=paypal)](https://paypal.me/RenatoSynergyTool)
+
+## 📝 Novità
+
+Vedi [CHANGELOG.md](CHANGELOG.md).
 
 ## 📄 Licenza
 
