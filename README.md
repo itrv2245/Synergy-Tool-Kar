@@ -80,16 +80,20 @@ Pubblicata su [Render](https://render.com) (piano gratuito), la webapp ha un ind
 
 1. Crea un account gratuito su [Render](https://render.com) (puoi entrare con Google o GitHub; non serve la carta di credito)
 2. Clicca il pulsante **Deploy to Render** qui sopra
-3. Nel campo **Blueprint Name** e nel nome del servizio scrivi il nome del tuo locale, es. `karaoke-bar-mario`: **diventerà il tuo indirizzo** (`https://karaoke-bar-mario.onrender.com`)
+3. In **Blueprint Name** scrivi un nome a piacere (serve solo a te, es. `karaoke-bar-mario`)
 4. Nel campo **ADMIN_PIN** scrivi il PIN segreto del gestore
 5. Clicca **Deploy** e aspetta 2-3 minuti, finché compare **Live**
+6. Il tuo indirizzo è quello scritto sotto il nome del servizio, es. `https://synergy-tool-karaoke-abcd.onrender.com` (Render aggiunge da solo qualche lettera per renderlo unico)
+
+> 💡 Vuoi un indirizzo con il nome del tuo locale? Usa il **metodo manuale** qui sotto: nel campo **Name** scrivi es. `karaoke-bar-mario` e l'indirizzo sarà `https://karaoke-bar-mario.onrender.com`.
 
 **Metodo manuale**
 1. Fai il **Fork** di questo repository sul tuo account GitHub
 2. Su Render: **New → Web Service** → scegli il tuo fork
-3. Language **Node**, Build command `npm install`, Start command `node server.js`, piano **Free**, regione **Frankfurt**
-4. In **Environment Variables** aggiungi `ADMIN_PIN` con il tuo PIN segreto
-5. Clicca **Deploy Web Service**
+3. In **Name** scrivi il nome del locale: diventa il tuo indirizzo
+4. Language **Node**, Build command `npm install`, Start command `node server.js`, piano **Free**, regione **Frankfurt**
+5. In **Environment Variables** aggiungi `ADMIN_PIN` con il tuo PIN segreto
+6. Clicca **Deploy Web Service**
 
 **Dopo la pubblicazione**
 - Dashboard gestore: `https://<tuo-indirizzo>.onrender.com/admin`
