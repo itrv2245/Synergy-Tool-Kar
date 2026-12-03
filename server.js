@@ -19,7 +19,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 
 // ---------------------------------------------------------------- stato in memoria
 const state = {
-  karaoke: [],        // {id, name, song, artist, ts, order, status: waiting|done|skipped, doneAt}
+  karaoke: [],        // {id, name, song, artist, ts, order, status: waiting|done|skipped, doneAt, calledAt}
   games: [],          // {id, name, answer, ts}
   karaokeOpen: true,
   gamesOpen: true,
@@ -116,6 +116,8 @@ function publicSnapshot() {
     queue: sorted.filter((k) => k.status === 'waiting').map((k) => k.id),
     done: sorted.filter((k) => k.status === 'done').map((k) => k.id),
     skipped: sorted.filter((k) => k.status === 'skipped').map((k) => k.id),
+    // chi e' stato chiamato dal gestore: {id: orario della chiamata}
+    called: Object.fromEntries(sorted.filter((k) => k.status === 'waiting' && k.calledAt).map((k) => [k.id, k.calledAt])),
     gameIds: state.games.map((g) => g.id),
   };
 }
@@ -194,7 +196,7 @@ async function handleApi(req, res, url) {
     if (tooFast(req, 'k', THROTTLE_K)) return sendJson(res, 429, { error: 'Aspetta qualche secondo prima di inviare di nuovo.' });
     if (state.karaoke.length >= 1000) return sendJson(res, 503, { error: 'Lista piena, chiedi al gestore.' });
     const now = Date.now();
-    const item = { id: newId(), name, song, artist, ts: now, order: now, status: 'waiting', doneAt: null };
+    const item = { id: newId(), name, song, artist, ts: now, order: now, status: 'waiting', doneAt: null, calledAt: null };
     state.karaoke.push(item);
     broadcast();
     return sendJson(res, 200, { ok: true, item: { id: item.id, name, song, artist, ts: now } });
@@ -230,11 +232,20 @@ async function handleApi(req, res, url) {
   switch (p) {
     case '/api/admin/karaoke/done':
       if (!item) break;
-      item.status = 'done'; item.doneAt = Date.now();
+      item.status = 'done'; item.doneAt = Date.now(); item.calledAt = null;
+      break;
+    case '/api/admin/karaoke/call':
+      // "Tocca a te!": il telefono del cliente vibra e mostra l'avviso
+      if (!item || item.status !== 'waiting') break;
+      item.calledAt = Date.now();
+      break;
+    case '/api/admin/karaoke/uncall':
+      if (!item) break;
+      item.calledAt = null;
       break;
     case '/api/admin/karaoke/skip':
       if (!item) break;
-      item.status = 'skipped';
+      item.status = 'skipped'; item.calledAt = null;
       break;
     case '/api/admin/karaoke/recall': {
       // torna in cima alla coda, pronto per essere richiamato
@@ -242,7 +253,7 @@ async function handleApi(req, res, url) {
       const waiting = state.karaoke.filter((k) => k.status === 'waiting');
       const minOrder = waiting.length ? Math.min(...waiting.map((k) => k.order)) : Date.now();
       item.order = minOrder - 1;
-      item.status = 'waiting'; item.doneAt = null;
+      item.status = 'waiting'; item.doneAt = null; item.calledAt = null;
       break;
     }
     case '/api/admin/karaoke/requeue':

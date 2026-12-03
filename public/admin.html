@@ -42,6 +42,10 @@
   .row .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .row.next { border-color: var(--accent); background: linear-gradient(90deg, rgba(255, 61, 154, .18), var(--card) 60%); box-shadow: 0 0 0 1px var(--accent) inset; }
   .row.next .num { color: var(--accent); }
+  .btn.call { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: 0; color: #fff; }
+  .btn.call.again { background: rgba(255, 61, 154, .15); color: var(--accent); border: 1px solid rgba(255, 61, 154, .5); }
+  .row.called { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset, 0 0 24px rgba(255, 61, 154, .35); }
+  .row.called .meta { color: var(--accent); font-weight: 700; }
   .row.skipped { background: var(--warnbg); border-color: rgba(255, 176, 32, .4); }
   .row.skipped .num { color: var(--warn); }
   .row.done { background: var(--okbg); border-color: rgba(47, 210, 127, .35); }
@@ -63,7 +67,8 @@
     .tabs button { flex: 1; justify-content: center; }
     .row { grid-template-columns: 40px 1fr; gap: 10px; padding: 12px; }
     .row .acts { grid-column: 1 / -1; justify-content: stretch; }
-    .row .acts { flex-wrap: nowrap; gap: 6px; }
+    .row .acts { flex-wrap: wrap; gap: 6px; }
+    .row .acts .btn.call { flex: 1 1 100%; padding: 13px 6px; font-size: 16px; }
     .row .acts .btn { flex: 1 1 0; min-width: 0; padding: 11px 6px; font-size: 14px; }
     .row .acts .btn.icon { flex: 0 0 42px; min-width: 42px; padding: 11px 0; }
     #connText { display: none; }
@@ -72,6 +77,7 @@
   @media (max-width: 430px) {
     .row .acts { display: grid; grid-template-columns: repeat(6, 1fr); }
     .row .acts .btn { grid-column: span 3; }
+    .row .acts .btn.call { grid-column: span 6; }
     .row .acts .btn.icon { grid-column: span 2; min-width: 0; }
     #view-karaoke .row.done .acts .btn, #view-karaoke .row.done .acts .btn.icon,
     #view-games .row .acts .btn.icon { grid-column: span 3; }
@@ -295,12 +301,16 @@
     let meta = 'Inviata alle ' + time(k.ts);
     if (kind === 'done' && k.doneAt) meta += ' · cantato alle ' + time(k.doneAt);
     if (kind === 'next') meta = '▶ PROSSIMO · ' + meta;
+    if (k.calledAt && (kind === 'next' || kind === 'wait')) { row.classList.add('called'); meta = '📣 CHIAMATO alle ' + time(k.calledAt, true) + ' · ' + meta.replace('▶ PROSSIMO · ', ''); }
     mid.appendChild(el('div', 'meta', meta));
     row.appendChild(mid);
     const acts = el('div', 'acts');
     const act = (p, extra) => api('karaoke/' + p, Object.assign({ id: k.id }, extra || {})).catch(() => {});
     if (kind === 'next' || kind === 'wait') {
       acts.append(
+        k.calledAt
+          ? btn('📣 Di nuovo', 'call again', 'Fai vibrare di nuovo il telefono', () => act('call'))
+          : btn('📣 Chiama', 'call', 'Fai vibrare il telefono: "Tocca a te!"', () => act('call')),
         btn('✓ Cantato', 'ok', 'Segna come cantato', () => act('done')),
         btn('↷ Assente', 'warn', 'Non c’è: spostalo tra i da richiamare', () => act('skip')),
         btn('↑', 'icon ghost', 'Sposta su', () => act('move', { dir: 'up' })),
@@ -308,7 +318,7 @@
       );
     } else if (kind === 'skipped') {
       acts.append(
-        btn('↩ Richiama', 'primary', 'Rimetti in cima alla coda', () => act('recall')),
+        btn('↩ In cima alla coda', 'primary', 'Rimetti in cima alla coda, poi premi Chiama', () => act('recall')),
         btn('✓ Cantato', 'ok', 'Segna come cantato', () => act('done')),
       );
     } else if (kind === 'done') {

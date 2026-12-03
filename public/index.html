@@ -42,6 +42,22 @@
   .item .t2 { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
   .pos { flex: none; min-width: 48px; text-align: center; font-weight: 800; font-size: 20px; color: var(--accent); }
   .pos small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .item.called { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset, 0 0 22px rgba(255, 61, 154, .4); }
+  .pill.blink { animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .call-overlay {
+    position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px;
+    background: linear-gradient(135deg, #ff3d9a, #7c5cff); animation: flash 1.2s infinite;
+  }
+  @keyframes flash { 50% { filter: brightness(1.35) saturate(1.2); } }
+  .call-box { text-align: center; color: #fff; width: 100%; max-width: 420px; }
+  .call-mic { font-size: 84px; line-height: 1; animation: shake .5s infinite; }
+  @keyframes shake { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+  .call-title { font-size: 46px; font-weight: 900; letter-spacing: 1px; margin-top: 14px; text-shadow: 0 4px 24px rgba(0,0,0,.25); }
+  .call-name { font-size: 28px; font-weight: 800; margin-top: 6px; overflow-wrap: anywhere; }
+  .call-song { font-size: 18px; margin-top: 6px; opacity: .95; overflow-wrap: anywhere; }
+  .call-hint { font-size: 16px; opacity: .9; margin: 18px 0 0; }
+  .call-ok { background: #fff; color: #7c2a8f; border: 0; font-size: 20px; padding: 18px; margin-top: 24px; }
   .game-title { display: inline-block; margin: 4px 0 2px; padding: 6px 12px; border-radius: 10px; background: rgba(124, 92, 255, .18); color: #cfc2ff; font-weight: 700; font-size: 14px; }
 </style>
 </head>
@@ -96,6 +112,17 @@
   </section>
 </div>
 
+<div class="call-overlay" id="callOverlay" hidden>
+  <div class="call-box">
+    <div class="call-mic">🎤</div>
+    <div class="call-title">TOCCA A TE!</div>
+    <div class="call-name" id="callName"></div>
+    <div class="call-song" id="callSong"></div>
+    <p class="call-hint">Vai dal gestore, il microfono ti aspetta!</p>
+    <button class="btn big call-ok" type="button" id="callOk">Arrivo! 🏃</button>
+  </div>
+</div>
+
 <nav class="tabs">
   <button type="button" data-tab="karaoke" class="active"><span class="ico">🎤</span>Karaoke</button>
   <button type="button" data-tab="games"><span class="ico">🧩</span>Giochi</button>
@@ -148,11 +175,12 @@
     if (!name) { msg($('kMsg'), 'err', 'Scrivi il tuo nome.'); $('kName').focus(); return; }
     if (!song) { msg($('kMsg'), 'err', 'Scrivi il titolo del brano.'); $('kSong').focus(); return; }
     $('kBtn').disabled = true;
+    unlockAudio();
     try {
       const j = await post('/api/karaoke', { name, song, artist });
       myK.push(j.item); store.set('myKaraoke', myK); rememberName(name);
       $('kSong').value = ''; $('kArtist').value = '';
-      msg($('kMsg'), 'ok', '✅ Prenotazione inviata! Resta nei paraggi, ti chiameremo.');
+      msg($('kMsg'), 'ok', '✅ Prenotazione inviata! Tieni questa pagina aperta: quando è il tuo turno il telefono vibra e suona.');
       renderK();
       setTimeout(() => $('kMsg').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     } catch (err) { msg($('kMsg'), 'err', err.message); }
@@ -176,11 +204,13 @@
       t2.textContent = (k.artist ? k.artist + ' · ' : '') + k.name + ' · ' + time(k.ts);
       main.append(t1, t2);
       const st = document.createElement('span');
-      if (pub && pub.done.includes(k.id)) { st.className = 'pill ok'; st.textContent = 'Cantato ✓'; pos.textContent = '🎉'; }
+      const called = pub && pub.called && pub.called[k.id];
+      if (called) { row.classList.add('called'); st.className = 'pill accent blink'; st.textContent = 'Tocca a te!'; pos.textContent = '🎤'; t2.textContent += ' · vai dal gestore!'; }
+      else if (pub && pub.done.includes(k.id)) { st.className = 'pill ok'; st.textContent = 'Cantato ✓'; pos.textContent = '🎉'; }
       else if (pub && pub.skipped.includes(k.id)) { st.className = 'pill warn'; st.textContent = 'Ti abbiamo chiamato!'; pos.textContent = '📣'; t2.textContent += ' · avvisa il gestore che ci sei'; }
       else if (pub) {
         const i = pub.queue.indexOf(k.id);
-        if (i === 0) { st.className = 'pill accent'; st.textContent = 'Tocca a te!'; pos.innerHTML = '1<small>in coda</small>'; }
+        if (i === 0) { st.className = 'pill accent'; st.textContent = 'Sei il prossimo!'; pos.innerHTML = '1<small>in coda</small>'; }
         else { st.className = 'pill'; st.textContent = 'In coda'; pos.innerHTML = (i + 1) + '<small>in coda</small>'; }
       } else { st.className = 'pill'; st.textContent = '…'; pos.textContent = '·'; }
       row.append(pos, main, st);
@@ -229,7 +259,68 @@
     $('gClosed').hidden = pub.gamesOpen; $('gBtn').disabled = !pub.gamesOpen;
     $('gTitleBox').hidden = !pub.gameTitle; $('gTitle').textContent = pub.gameTitle ? '🧩 ' + pub.gameTitle : '';
     renderK(); renderG();
+    checkCalls();
   }
+
+  // ---------- "Tocca a te!": avviso a tutto schermo con vibrazione e suono
+  let audioCtx = null;
+  function unlockAudio() {
+    // i browser permettono il suono solo dopo un tocco dell'utente: lo "sblocchiamo" qui
+    try {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+  document.addEventListener('touchend', unlockAudio, { passive: true });
+  document.addEventListener('click', unlockAudio);
+
+  function beep() {
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime;
+      [0, 0.18, 0.36].forEach((d, n) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'square'; o.frequency.value = n === 2 ? 1320 : 880;
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 0.17);
+      });
+    } catch (e) {}
+  }
+
+  let ack = store.get('ackCalls', {}); // {id: orario chiamata già vista}
+  let alertTimer = null, alertStop = null, titleTimer = null, currentAlert = null;
+  function checkCalls() {
+    if (!pub || !pub.called) return;
+    const mine = myK.find((k) => pub.called[k.id] && ack[k.id] !== pub.called[k.id]);
+    if (mine) showAlert(mine, pub.called[mine.id]);
+    else if (currentAlert && !pub.called[currentAlert.id]) hideAlert(false);
+  }
+  function ring() {
+    try { if (navigator.vibrate) navigator.vibrate([500, 150, 500, 150, 900]); } catch (e) {}
+    beep();
+  }
+  function showAlert(k, calledAt) {
+    if (currentAlert && currentAlert.id === k.id && currentAlert.calledAt === calledAt) return;
+    currentAlert = { id: k.id, calledAt };
+    $('callName').textContent = k.name;
+    $('callSong').textContent = '🎵 ' + k.song + (k.artist ? ' – ' + k.artist : '');
+    $('callOverlay').hidden = false;
+    ring();
+    clearInterval(alertTimer); clearTimeout(alertStop); clearInterval(titleTimer);
+    alertTimer = setInterval(ring, 2500);
+    alertStop = setTimeout(() => clearInterval(alertTimer), 30000); // squilla per massimo 30 secondi
+    const base = 'Serata Musicale'; let on = false;
+    titleTimer = setInterval(() => { on = !on; document.title = on ? '🎤 TOCCA A TE!' : base; }, 900);
+  }
+  function hideAlert(saveAck) {
+    if (saveAck && currentAlert) { ack[currentAlert.id] = currentAlert.calledAt; store.set('ackCalls', ack); }
+    currentAlert = null;
+    $('callOverlay').hidden = true;
+    clearInterval(alertTimer); clearTimeout(alertStop); clearInterval(titleTimer);
+    document.title = 'Serata Musicale';
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  }
+  $('callOk').addEventListener('click', () => hideAlert(true));
 
   // ---------- tempo reale
   let es;

@@ -17,15 +17,17 @@ Niente app da installare per i clienti, niente database, niente costi.
 - Accesso immediato tramite QR code
 - Due schede sempre visibili, **Karaoke** e **Giochi**, senza ricaricare la pagina
 - Karaoke: nome e titolo del brano (obbligatori), cantante originale (facoltativo)
-- Posizione in coda aggiornata in tempo reale ("sei il 3°", "tocca a te!")
+- Posizione in coda aggiornata in tempo reale ("sei il 3°", "sei il prossimo!")
+- Quando il gestore preme **Chiama**, il telefono vibra, suona e mostra a tutto schermo **"Tocca a te!"** (la vibrazione funziona su Android; su iPhone ci sono suono e avviso visivo)
 - Giochi: invio della soluzione con orario di arrivo
 - Il nome viene ricordato dal telefono
 
 ### Lato gestore (laptop e smartphone)
 - Dashboard protetta da PIN
 - Coda karaoke in ordine di invio, con il **prossimo** evidenziato
+- **📣 Chiama**: fa vibrare e suonare il telefono del cliente, con avviso "Tocca a te!" (si può richiamare di nuovo)
 - **✓ Cantato**: la prenotazione viene barrata e il nome evidenziato
-- **↷ Assente**: la persona passa tra i "da richiamare"; **Richiama** la rimette in cima
+- **↷ Assente**: la persona passa tra i "da richiamare"; **In cima alla coda** la rimette prima di tutti
 - Frecce per spostare le prenotazioni, eliminazione singola
 - Pulsanti **Togli i cantati** e **Svuota tutto**
 - Apertura e chiusura delle prenotazioni e delle risposte

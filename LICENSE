@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 itrv2245
+Copyright (c) 2026 Renato - Synergy Tool
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Note: public/qrcode.js is "QR Code Generator for JavaScript"
+Copyright (c) 2009 Kazuhiko Arase, also released under the MIT license.
