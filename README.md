@@ -4,6 +4,8 @@
 
 ![Versione](https://img.shields.io/badge/versione-1.10-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
 
+### [⬇️ Scarica l'ultima versione](https://github.com/itrv2245/Synergy-Tool-Kar/releases/latest)
+
 **Parte della suite gratuita [Synergy Tool](https://github.com/itrv2245/SynergyTool)**
 
 Webapp gratuita per gestire una serata musicale nel locale:
@@ -61,7 +63,7 @@ Niente app da installare per i clienti, niente database, niente costi.
 
 ### Opzione A: sul PC del locale (Wi‑Fi)
 1. Installa [Node.js](https://nodejs.org) (versione LTS)
-2. Scarica questo progetto (pulsante verde **Code → Download ZIP**) ed estrailo
+2. Scarica lo zip dall'[ultima release](https://github.com/itrv2245/Synergy-Tool-Kar/releases/latest) ed estrailo
 3. Collega il PC al Wi‑Fi del locale
 4. Doppio clic su **`AVVIA-SERATA.bat`**. Se Windows chiede il permesso del Firewall, consenti l'accesso alle **reti private**
 5. Si apre la dashboard del gestore (PIN predefinito: `1234`, modificabile in `AVVIA-SERATA.bat`)
