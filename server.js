@@ -1,4 +1,4 @@
-// Synergy Tool - Serata Karaoke & Giochi
+// Synergy Tool Karaoke - prenotazioni karaoke e giochi in tempo reale
 // Server locale senza dipendenze: i dati restano solo in memoria (si azzerano alla chiusura).
 'use strict';
 
@@ -12,7 +12,8 @@ const PORT = parseInt(process.env.PORT, 10) || 3000;
 const VERSION = '1.10';
 // Link per le donazioni allo sviluppatore (PayPal.me, Ko-fi, Buy Me a Coffee...). Vuoto = pulsante nascosto.
 const DONATE_URL = String(process.env.DONATE_URL || 'https://paypal.me/RenatoSynergyTool').trim();
-const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
+const DEFAULT_PIN = '1234';
+const ADMIN_PIN = String(process.env.ADMIN_PIN || DEFAULT_PIN);
 const THROTTLE_K = process.env.NO_THROTTLE ? 0 : 5000; // anti-spam karaoke (ms)
 const THROTTLE_G = process.env.NO_THROTTLE ? 0 : 2000; // anti-spam giochi (ms)
 // Modalita' online (es. Render): indirizzo pubblico fisso da mettere nel QR
@@ -182,7 +183,7 @@ function serveStatic(res, pathname) {
 }
 
 function info() {
-  return { version: VERSION, donateUrl: /^https:\/\//.test(DONATE_URL) ? DONATE_URL : '', port: PORT, publicUrl: PUBLIC_URL ? PUBLIC_URL + '/' : '', addresses: ONLINE ? [] : lanAddresses() };
+  return { version: VERSION, defaultPin: ADMIN_PIN === DEFAULT_PIN, donateUrl: /^https:\/\//.test(DONATE_URL) ? DONATE_URL : '', port: PORT, publicUrl: PUBLIC_URL ? PUBLIC_URL + '/' : '', addresses: ONLINE ? [] : lanAddresses() };
 }
 
 // ---------------------------------------------------------------- API
@@ -344,13 +345,13 @@ server.on('error', (e) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   if (ONLINE) {
-    console.log(`Serata Karaoke & Giochi v${VERSION} online su ${PUBLIC_URL} (porta ${PORT})`);
+    console.log(`Synergy Tool Karaoke v${VERSION} online su ${PUBLIC_URL} (porta ${PORT})`);
     return;
   }
   const ips = lanAddresses();
   const line = '='.repeat(60);
   console.log('\n' + line);
-  console.log('  SERATA KARAOKE & GIOCHI  v' + VERSION + '  -  Synergy Tool');
+  console.log('  SYNERGY TOOL KARAOKE  v' + VERSION + '');
   console.log(line);
   console.log(`  Dashboard gestore (su questo PC):  http://localhost:${PORT}/admin`);
   console.log(`  PIN gestore: ${ADMIN_PIN}`);

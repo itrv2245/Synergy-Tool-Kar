@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f0b1a">
-<title>Serata Musicale</title>
+<title>Synergy Tool Karaoke</title>
 <link rel="stylesheet" href="/style.css">
 <style>
   .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px calc(110px + env(safe-area-inset-bottom)); }
@@ -75,7 +75,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><div class="logo">🎤</div><div>Serata Musicale<small>Karaoke &amp; Giochi</small></div></div>
+    <div class="brand"><div class="logo">🎤</div><div>Synergy Tool Karaoke<small>Karaoke &amp; Giochi</small></div></div>
     <div class="conn"><span class="dot" id="dot"></span><span id="connText">connessione…</span></div>
   </header>
 
@@ -285,7 +285,7 @@
     $('gWinners').hidden = !w.length;
     $('gWinners').textContent = w.length ? '🏆 Ha indovinato: ' + w.map((x) => x.name).join(', ') + '!' : '';
     if (w.length > 1) $('gWinners').textContent = '🏆 Hanno indovinato: ' + w.map((x) => x.name).join(', ') + '!';
-    if (pub.version) $('ver').textContent = 'Synergy Tool · Serata Karaoke & Giochi v' + pub.version;
+    if (pub.version) $('ver').textContent = 'Synergy Tool Karaoke v' + pub.version;
     renderK(); renderG();
     checkAlerts();
   }
@@ -372,7 +372,7 @@
     alertTimer = setInterval(ring, a.every);
     alertStop = setTimeout(() => clearInterval(alertTimer), a.max);
     let on = false;
-    titleTimer = setInterval(() => { on = !on; document.title = on ? a.tab : 'Serata Musicale'; }, 900);
+    titleTimer = setInterval(() => { on = !on; document.title = on ? a.tab : 'Synergy Tool Karaoke'; }, 900);
   }
   function hideAlert(saveAck) {
     if (saveAck && currentAlert) {
@@ -382,7 +382,7 @@
     currentAlert = null;
     $('callOverlay').hidden = true;
     clearInterval(alertTimer); clearTimeout(alertStop); clearInterval(titleTimer);
-    document.title = 'Serata Musicale';
+    document.title = 'Synergy Tool Karaoke';
     try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
     setTimeout(checkAlerts, 300); // se c'è un altro avviso in attesa, mostralo
   }

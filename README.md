@@ -1,4 +1,6 @@
-# 🎤 Serata Karaoke & Giochi
+# 🎤 Synergy Tool Karaoke
+
+**Karaoke & Giochi per la tua serata musicale**
 
 ![Versione](https://img.shields.io/badge/versione-1.10-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
 
@@ -46,6 +48,15 @@ Niente app da installare per i clienti, niente database, niente costi.
 
 ---
 
+## 🔑 Primo accesso del gestore
+
+- Dashboard: aggiungi **`/admin`** all'indirizzo dell'app (es. `http://192.168.1.10:3000/admin` oppure `https://tuo-servizio.onrender.com/admin`)
+- **PIN predefinito: `1234`**
+- Cambialo subito con uno tuo:
+  - sul PC: apri `AVVIA-SERATA.bat` con il Blocco note e modifica la riga `set ADMIN_PIN=1234`
+  - online (Render): imposta la variabile d'ambiente `ADMIN_PIN`
+- Finché usi il PIN predefinito, la dashboard mostra un avviso
+
 ## 🚀 Come usarla
 
 ### Opzione A: sul PC del locale (Wi‑Fi)
@@ -92,7 +103,7 @@ Pubblicata su [Render](https://render.com) (piano gratuito), la webapp ha un ind
 
 ## ❤️ Sostieni il progetto
 
-Serata Karaoke & Giochi è gratuita e lo resterà. Se ti è utile, puoi offrire un caffè allo sviluppatore:
+Synergy Tool Karaoke è gratuita e lo resterà. Se ti è utile, puoi offrire un caffè allo sviluppatore:
 
 [![Dona con PayPal](https://img.shields.io/badge/Dona-PayPal-0070ba?logo=paypal)](https://paypal.me/RenatoSynergyTool)
 

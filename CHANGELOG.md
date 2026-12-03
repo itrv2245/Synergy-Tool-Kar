@@ -2,7 +2,7 @@
 
 ## v1.10 (dicembre 2026)
 
-Prima versione pubblica di **Serata Karaoke & Giochi**, parte della suite gratuita Synergy Tool.
+Prima versione pubblica di **Synergy Tool Karaoke**, parte della suite gratuita Synergy Tool.
 
 ### Karaoke
 - Prenotazione dal telefono tramite QR code: nome, titolo del brano e cantante originale (facoltativo)

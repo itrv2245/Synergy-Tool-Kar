@@ -1,5 +1,5 @@
 @echo off
-title Serata Karaoke ^& Giochi - NON CHIUDERE durante la serata
+title Synergy Tool Karaoke - NON CHIUDERE durante la serata
 cd /d "%~dp0"
 
 REM ===== Cambia qui il PIN del gestore se vuoi =====

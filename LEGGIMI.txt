@@ -1,11 +1,11 @@
-SERATA KARAOKE & GIOCHI - Synergy Tool
+SYNERGY TOOL KARAOKE - Karaoke & Giochi
 ======================================
 
 1) Installa Node.js (versione LTS) da https://nodejs.org  (solo la prima volta)
 2) Collega il PC al Wi-Fi del locale
 3) Doppio clic su AVVIA-SERATA.bat
    - Se Windows chiede il permesso del Firewall, scegli "Reti private" e "Consenti"
-4) Si apre la dashboard del gestore. PIN predefinito: 1234
+4) Si apre la dashboard del gestore (indirizzo: .../admin). PIN predefinito: 1234
    (per cambiarlo apri AVVIA-SERATA.bat con il Blocco note e modifica ADMIN_PIN)
 5) Premi "QR clienti" e fai inquadrare il QR (oppure apri la pagina a schermo intero e stampala)
 
@@ -15,7 +15,7 @@ I telefoni dei clienti devono essere sullo STESSO Wi-Fi del PC.
 VERSIONE ONLINE (senza Wi-Fi nel locale)
 ----------------------------------------
 Lo stesso codice si puo' pubblicare gratis su Render (render.com).
-Online il QR punta a un indirizzo fisso (es. https://serata-karaoke.onrender.com)
+Online il QR punta a un indirizzo fisso (es. https://synergykar.onrender.com)
 che puoi stampare una volta e lasciare sui tavoli. I clienti usano i dati mobili.
 Imposta ADMIN_PIN nelle variabili d'ambiente di Render.
 Apri la dashboard gestore 5 minuti prima della serata e tienila aperta:
