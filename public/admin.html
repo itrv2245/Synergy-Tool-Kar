@@ -109,13 +109,13 @@
 <!-- ===================== LOGIN ===================== -->
 <div class="wrap" id="loginView" hidden>
   <form class="card login" id="loginForm">
-    <div class="brand"><div class="logo">🎛️</div><div>Area gestore<small>Synergy Tool Karaoke</small></div></div>
-    <h2>Inserisci il PIN</h2>
-    <p class="muted" style="margin:0">Lo trovi nella finestra nera del programma sul PC.</p>
+    <div class="brand"><div class="logo">🎛️</div><div><span data-i18n="login_brand">Area gestore</span><small>Synergy Tool Karaoke</small></div></div>
+    <h2 data-i18n="login_enter_pin">Inserisci il PIN</h2>
+    <p class="muted" style="margin:0" data-i18n="login_find_pin">Lo trovi nella finestra nera del programma sul PC.</p>
     <label for="pin">PIN</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
-    <button class="btn primary big" type="submit">Entra</button>
-    <div class="notice warn" id="pinHint" hidden>🔑 Primo accesso? Il PIN predefinito è <b>1234</b>. Dopo, cambialo con uno tuo (vedi le istruzioni).</div>
+    <button class="btn primary big" type="submit" data-i18n="login_btn">Entra</button>
+    <div class="notice warn" id="pinHint" data-i18n-html="pin_hint_html" hidden>🔑 Primo accesso? Il PIN predefinito è <b>1234</b>. Dopo, cambialo con uno tuo (vedi le istruzioni).</div>
     <div id="loginMsg"></div>
   </form>
 </div>
@@ -123,37 +123,37 @@
 <!-- ===================== DASHBOARD ===================== -->
 <div class="wrap" id="appView" hidden>
   <header class="top">
-    <div class="brand"><div class="logo">🎛️</div><div>Gestore<small>Synergy Tool Karaoke</small></div></div>
+    <div class="brand"><div class="logo">🎛️</div><div><span data-i18n="dash_brand">Gestore</span><small>Synergy Tool Karaoke</small></div></div>
     <div class="tabs">
-      <button type="button" data-tab="karaoke" class="active">🎤 Karaoke <span class="badge" id="kBadge">0</span></button>
-      <button type="button" data-tab="games">🧩 Giochi <span class="badge" id="gBadge">0</span></button>
+      <button type="button" data-tab="karaoke" class="active"><span data-i18n="tab_karaoke">🎤 Karaoke</span> <span class="badge" id="kBadge">0</span></button>
+      <button type="button" data-tab="games"><span data-i18n="tab_games">🧩 Giochi</span> <span class="badge" id="gBadge">0</span></button>
     </div>
     <div class="spacer"></div>
     <div class="conn"><span class="dot" id="dot"></span><span id="connText">…</span></div>
-    <a class="btn donate" id="donateBtn" href="#" target="_blank" rel="noopener" hidden title="Sostieni lo sviluppo di Synergy Tool">❤️<span class="hide-sm">Dona</span></a>
-    <button class="btn" id="qrBtn" type="button">▦ QR<span class="hide-sm">clienti</span></button>
+    <a class="btn donate" id="donateBtn" href="#" target="_blank" rel="noopener" hidden data-i18n-title="donate_title" title="Sostieni lo sviluppo di Synergy Tool">❤️<span class="hide-sm" data-i18n="donate_label">Dona</span></a>
+    <button class="btn" id="qrBtn" type="button">▦ QR<span class="hide-sm" data-i18n="qr_guests">clienti</span></button>
   </header>
 
   <!-- KARAOKE -->
-  <div class="notice warn" id="pinWarn" hidden style="margin:0 0 14px">⚠️ Stai usando il PIN predefinito <b>1234</b>: chiunque lo conosce può entrare. Cambialo in <b>AVVIA-SERATA.bat</b> (sul PC) o nella variabile <b>ADMIN_PIN</b> (online).</div>
+  <div class="notice warn" id="pinWarn" data-i18n-html="pin_warn_html" hidden style="margin:0 0 14px">⚠️ Stai usando il PIN predefinito <b>1234</b>: chiunque lo conosce può entrare. Cambialo in <b>AVVIA-SERATA.bat</b> (sul PC) o nella variabile <b>ADMIN_PIN</b> (online).</div>
   <section id="view-karaoke">
     <div class="toolbar">
-      <label class="switch"><input type="checkbox" id="kOpen"><span class="track"></span><span id="kOpenTxt">Prenotazioni aperte</span></label>
+      <label class="switch"><input type="checkbox" id="kOpen"><span class="track"></span><span id="kOpenTxt" data-i18n="k_open_on">Prenotazioni aperte</span></label>
       <div class="spacer"></div>
-      <button class="btn" type="button" id="kClearDone">🧹 Togli i cantati</button>
-      <button class="btn danger" type="button" id="kClearAll">🗑️ Svuota tutto</button>
+      <button class="btn" type="button" id="kClearDone" data-i18n="k_clear_done">🧹 Togli i cantati</button>
+      <button class="btn danger" type="button" id="kClearAll" data-i18n="k_clear_all">🗑️ Svuota tutto</button>
     </div>
 
-    <div class="section-title">In coda <span class="count" id="cWait">0</span></div>
+    <div class="section-title"><span data-i18n="st_inqueue">In coda</span> <span class="count" id="cWait">0</span></div>
     <div id="listWait"></div>
 
     <div id="skipBox">
-      <div class="section-title">↷ Chiamati ma assenti – da richiamare <span class="count" id="cSkip">0</span></div>
+      <div class="section-title"><span data-i18n="st_absent">↷ Chiamati ma assenti – da richiamare</span> <span class="count" id="cSkip">0</span></div>
       <div id="listSkip"></div>
     </div>
 
     <div id="doneBox">
-      <div class="section-title">✓ Hanno cantato <span class="count" id="cDone">0</span></div>
+      <div class="section-title"><span data-i18n="st_sung">✓ Hanno cantato</span> <span class="count" id="cDone">0</span></div>
       <div id="listDone"></div>
     </div>
   </section>
@@ -163,25 +163,25 @@
     <div class="card" style="margin-bottom:14px">
       <div class="toolbar" style="margin:0">
         <div style="flex:1;min-width:220px">
-          <label for="gTitle" style="margin-top:0">Gioco in corso <span class="opt">(lo vedono anche i clienti)</span></label>
-          <input id="gTitle" maxlength="80" placeholder="Es. Indovina la canzone – round 1">
+          <label for="gTitle" style="margin-top:0"><span data-i18n="g_current">Gioco in corso</span> <span class="opt" data-i18n="g_current_opt">(lo vedono anche i clienti)</span></label>
+          <input id="gTitle" maxlength="80" placeholder="Es. Indovina la canzone – round 1" data-i18n-ph="g_title_ph">
         </div>
-        <button class="btn" type="button" id="gSaveTitle" style="align-self:flex-end">Salva nome</button>
+        <button class="btn" type="button" id="gSaveTitle" style="align-self:flex-end" data-i18n="g_save_name">Salva nome</button>
       </div>
     </div>
     <div class="toolbar">
-      <label class="switch"><input type="checkbox" id="gOpen"><span class="track"></span><span id="gOpenTxt">Risposte aperte</span></label>
+      <label class="switch"><input type="checkbox" id="gOpen"><span class="track"></span><span id="gOpenTxt" data-i18n="g_open_on">Risposte aperte</span></label>
       <div class="spacer"></div>
-      <input id="gFilter" type="search" placeholder="🔎 Cerca risposta giusta…" style="max-width:320px;padding:10px 12px">
-      <button class="btn primary" type="button" id="gNew">✨ Nuovo gioco</button>
-      <button class="btn danger" type="button" id="gClear">🗑️ Svuota risposte</button>
+      <input id="gFilter" type="search" placeholder="🔎 Cerca risposta giusta…" data-i18n-ph="g_filter_ph" style="max-width:320px;padding:10px 12px">
+      <button class="btn primary" type="button" id="gNew" data-i18n="g_new">✨ Nuovo gioco</button>
+      <button class="btn danger" type="button" id="gClear" data-i18n="g_clear">🗑️ Svuota risposte</button>
     </div>
-    <div class="section-title">Risposte in ordine di arrivo <span class="count" id="cGames">0</span></div>
+    <div class="section-title"><span data-i18n="st_answers">Risposte in ordine di arrivo</span> <span class="count" id="cGames">0</span></div>
     <div id="listGames"></div>
   </section>
   <div class="card donate-card" id="donateCard" hidden>
-    <div><b>❤️ Ti è utile Synergy Tool Karaoke?</b><br><span class="muted">È gratuita e lo resterà. Se vuoi, sostieni lo sviluppo con una piccola donazione.</span></div>
-    <a class="btn donate" id="donateBtn2" href="#" target="_blank" rel="noopener">❤️ Dona</a>
+    <div><b data-i18n="donate_card_q">❤️ Ti è utile Synergy Tool Karaoke?</b><br><span class="muted" data-i18n="donate_card_text">È gratuita e lo resterà. Se vuoi, sostieni lo sviluppo con una piccola donazione.</span></div>
+    <a class="btn donate" id="donateBtn2" href="#" target="_blank" rel="noopener" data-i18n="donate_card_btn">❤️ Dona</a>
   </div>
   <p class="version" id="ver"></p>
 </div>
@@ -189,17 +189,17 @@
 <!-- modale QR -->
 <div class="modal-bg" id="qrModal" hidden>
   <div class="card modal" style="max-width:400px">
-    <h3>Fai inquadrare questo QR</h3>
-    <p class="muted" id="qrWifi" style="margin:0;font-size:14px">I telefoni devono essere collegati allo <b>stesso Wi‑Fi</b> di questo PC.</p>
+    <h3 data-i18n="qr_modal_title">Fai inquadrare questo QR</h3>
+    <p class="muted" id="qrWifi" data-i18n-html="qr_wifi_html" style="margin:0;font-size:14px">I telefoni devono essere collegati allo <b>stesso Wi‑Fi</b> di questo PC.</p>
     <div id="qrBox"></div>
     <div class="url" id="qrUrl"></div>
     <div id="ipPick" hidden>
-      <label for="ipSel">Rete usata</label>
+      <label for="ipSel" data-i18n="qr_network">Rete usata</label>
       <select id="ipSel"></select>
     </div>
     <div class="actions">
-      <a class="btn" id="qrFull" href="/qr" target="_blank" rel="noopener">⛶ Schermo intero / stampa</a>
-      <button class="btn primary" type="button" data-close>Chiudi</button>
+      <a class="btn" id="qrFull" href="/qr" target="_blank" rel="noopener" data-i18n="qr_fullscreen">⛶ Schermo intero / stampa</a>
+      <button class="btn primary" type="button" data-close data-i18n="close">Chiudi</button>
     </div>
   </div>
 </div>
@@ -211,8 +211,8 @@
     <p class="muted" id="cfText" style="margin:0"></p>
     <div id="cfExtra"></div>
     <div class="actions">
-      <button class="btn" type="button" id="cfNo">Annulla</button>
-      <button class="btn danger" type="button" id="cfYes">Conferma</button>
+      <button class="btn" type="button" id="cfNo" data-i18n="cancel">Annulla</button>
+      <button class="btn danger" type="button" id="cfYes" data-i18n="confirm">Conferma</button>
     </div>
   </div>
 </div>
@@ -222,6 +222,121 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
+
+  // ---------- lingua automatica in base al browser (italiano -> it, tutto il resto -> en)
+  const LANG = String(navigator.language || navigator.userLanguage || 'en').toLowerCase().indexOf('it') === 0 ? 'it' : 'en';
+  document.documentElement.lang = LANG;
+  const LOC = LANG === 'it' ? 'it-IT' : 'en-GB';
+  const D = {
+    it: {
+      doc_title: 'Gestore - Synergy Tool Karaoke',
+      login_brand: 'Area gestore', login_enter_pin: 'Inserisci il PIN',
+      login_find_pin: 'Lo trovi nella finestra nera del programma sul PC.', login_btn: 'Entra',
+      pin_hint_html: '🔑 Primo accesso? Il PIN predefinito è <b>1234</b>. Dopo, cambialo con uno tuo (vedi le istruzioni).',
+      dash_brand: 'Gestore', tab_karaoke: '🎤 Karaoke', tab_games: '🧩 Giochi',
+      donate_label: 'Dona', donate_title: 'Sostieni lo sviluppo di Synergy Tool', qr_guests: 'clienti',
+      pin_warn_html: '⚠️ Stai usando il PIN predefinito <b>1234</b>: chiunque lo conosce può entrare. Cambialo in <b>AVVIA-SERATA.bat</b> (sul PC) o nella variabile <b>ADMIN_PIN</b> (online).',
+      k_open_on: 'Prenotazioni aperte', k_open_off: 'Prenotazioni chiuse',
+      k_clear_done: '🧹 Togli i cantati', k_clear_all: '🗑️ Svuota tutto',
+      st_inqueue: 'In coda', st_absent: '↷ Chiamati ma assenti – da richiamare', st_sung: '✓ Hanno cantato',
+      g_current: 'Gioco in corso', g_current_opt: '(lo vedono anche i clienti)',
+      g_title_ph: 'Es. Indovina la canzone – round 1', g_save_name: 'Salva nome',
+      g_open_on: 'Risposte aperte', g_open_off: 'Risposte chiuse',
+      g_filter_ph: '🔎 Cerca risposta giusta…', g_new: '✨ Nuovo gioco', g_clear: '🗑️ Svuota risposte',
+      st_answers: 'Risposte in ordine di arrivo',
+      donate_card_q: '❤️ Ti è utile Synergy Tool Karaoke?',
+      donate_card_text: 'È gratuita e lo resterà. Se vuoi, sostieni lo sviluppo con una piccola donazione.',
+      donate_card_btn: '❤️ Dona',
+      qr_modal_title: 'Fai inquadrare questo QR',
+      qr_wifi_html: 'I telefoni devono essere collegati allo <b>stesso Wi‑Fi</b> di questo PC.',
+      qr_network: 'Rete usata', qr_fullscreen: '⛶ Schermo intero / stampa', close: 'Chiudi',
+      cancel: 'Annulla', confirm: 'Conferma',
+      err_generic: 'Errore', pin_wrong: 'PIN errato o cambiato.',
+      sent_at: 'Inviata alle ', sung_at: ' · cantato alle ', next_tag: '▶ PROSSIMO · ', called_at_a: '📣 CHIAMATO alle ',
+      btn_again: '📣 Di nuovo', btn_again_t: 'Fai vibrare di nuovo il telefono',
+      btn_call: '📣 Chiama', btn_call_t: 'Fai vibrare il telefono: "Tocca a te!"',
+      btn_sung: '✓ Cantato', btn_sung_t: 'Segna come cantato',
+      btn_absent: '↷ Assente', btn_absent_t: 'Non c’è: spostalo tra i da richiamare',
+      btn_up_t: 'Sposta su', btn_down_t: 'Sposta giù',
+      btn_totop: '↩ In cima alla coda', btn_totop_t: 'Rimetti in cima alla coda, poi premi Chiama',
+      btn_undo: '↶ Annulla', btn_undo_t: 'Rimetti in coda', btn_delete_t: 'Elimina',
+      del_booking_q: 'Eliminare la prenotazione?', delete: 'Elimina',
+      empty_karaoke: 'Nessuna prenotazione in coda. Fai inquadrare il QR ai clienti! 🎤',
+      empty_games: 'Ancora nessuna risposta. 🧩',
+      won_tag: '🏆 INDOVINATO · ', first_tag: '⚡ PRIMA RISPOSTA · ',
+      btn_undo_win: '↶ Annulla vittoria', btn_undo_win_t: 'Togli il segno di vittoria',
+      btn_guessed: '🏆 Indovinato', btn_guessed_t: 'Il telefono di chi ha risposto festeggia',
+      btn_del_answer_t: 'Elimina risposta', del_answer_q: 'Eliminare la risposta?',
+      conn_live: 'in diretta', conn_reconnecting: 'riconnessione…',
+      clr_done_q: 'Togliere chi ha già cantato?', clr_done_t: 'Le prenotazioni in coda e gli assenti restano.', clr_done_ok: 'Togli',
+      clr_all_q: 'Svuotare tutto il karaoke?', clr_all_t: 'Verranno cancellate TUTTE le prenotazioni (in coda, assenti e cantati).', clr_all_ok: 'Svuota tutto',
+      clr_ans_q: 'Svuotare le risposte?', clr_ans_t: 'Verranno cancellate tutte le risposte del gioco.', clr_ans_ok: 'Svuota',
+      newgame_lab: 'Nome del nuovo gioco (facoltativo)', newgame_ph: 'Es. Indovina la canzone – round 2',
+      newgame_q: 'Iniziare un nuovo gioco?', newgame_t: 'Le risposte attuali verranno cancellate e le risposte saranno riaperte.', newgame_ok: 'Inizia',
+      toast_newgame: 'Nuovo gioco pronto!', toast_savedtitle: 'Nome del gioco salvato',
+      net_current: 'attuale', no_network: 'Nessuna rete trovata: collega il PC al Wi‑Fi e riavvia il programma.',
+      server_unreachable: 'Server non raggiungibile: il programma è aperto sul PC?'
+    },
+    en: {
+      doc_title: 'Host - Synergy Tool Karaoke',
+      login_brand: 'Host area', login_enter_pin: 'Enter the PIN',
+      login_find_pin: "You'll find it in the program's black window on the PC.", login_btn: 'Enter',
+      pin_hint_html: '🔑 First time? The default PIN is <b>1234</b>. Change it to your own afterwards (see the instructions).',
+      dash_brand: 'Host', tab_karaoke: '🎤 Karaoke', tab_games: '🧩 Games',
+      donate_label: 'Donate', donate_title: 'Support the development of Synergy Tool', qr_guests: 'guests',
+      pin_warn_html: '⚠️ You are using the default PIN <b>1234</b>: anyone who knows it can get in. Change it in <b>AVVIA-SERATA.bat</b> (on the PC) or in the <b>ADMIN_PIN</b> variable (online).',
+      k_open_on: 'Bookings open', k_open_off: 'Bookings closed',
+      k_clear_done: '🧹 Remove sung', k_clear_all: '🗑️ Clear all',
+      st_inqueue: 'In queue', st_absent: '↷ Called but absent – to recall', st_sung: '✓ Have sung',
+      g_current: 'Current game', g_current_opt: '(guests can see it too)',
+      g_title_ph: 'e.g. Guess the song – round 1', g_save_name: 'Save name',
+      g_open_on: 'Answers open', g_open_off: 'Answers closed',
+      g_filter_ph: '🔎 Search the correct answer…', g_new: '✨ New game', g_clear: '🗑️ Clear answers',
+      st_answers: 'Answers in order of arrival',
+      donate_card_q: '❤️ Is Synergy Tool Karaoke useful to you?',
+      donate_card_text: "It's free and will stay free. If you like, support development with a small donation.",
+      donate_card_btn: '❤️ Donate',
+      qr_modal_title: 'Have guests scan this QR',
+      qr_wifi_html: 'Phones must be connected to the <b>same Wi‑Fi</b> as this PC.',
+      qr_network: 'Network used', qr_fullscreen: '⛶ Fullscreen / print', close: 'Close',
+      cancel: 'Cancel', confirm: 'Confirm',
+      err_generic: 'Error', pin_wrong: 'Wrong or changed PIN.',
+      sent_at: 'Sent at ', sung_at: ' · sung at ', next_tag: '▶ NEXT · ', called_at_a: '📣 CALLED at ',
+      btn_again: '📣 Again', btn_again_t: 'Make the phone vibrate again',
+      btn_call: '📣 Call', btn_call_t: 'Make the phone vibrate: "Your turn!"',
+      btn_sung: '✓ Sung', btn_sung_t: 'Mark as sung',
+      btn_absent: '↷ Absent', btn_absent_t: 'Not here: move to the recall list',
+      btn_up_t: 'Move up', btn_down_t: 'Move down',
+      btn_totop: '↩ To top of queue', btn_totop_t: 'Put back on top of the queue, then press Call',
+      btn_undo: '↶ Undo', btn_undo_t: 'Put back in queue', btn_delete_t: 'Delete',
+      del_booking_q: 'Delete this booking?', delete: 'Delete',
+      empty_karaoke: 'No bookings in the queue. Have guests scan the QR! 🎤',
+      empty_games: 'No answers yet. 🧩',
+      won_tag: '🏆 CORRECT · ', first_tag: '⚡ FIRST ANSWER · ',
+      btn_undo_win: '↶ Undo win', btn_undo_win_t: 'Remove the win mark',
+      btn_guessed: '🏆 Correct', btn_guessed_t: "The answerer's phone celebrates",
+      btn_del_answer_t: 'Delete answer', del_answer_q: 'Delete this answer?',
+      conn_live: 'live', conn_reconnecting: 'reconnecting…',
+      clr_done_q: 'Remove those who already sang?', clr_done_t: 'Queued bookings and absentees stay.', clr_done_ok: 'Remove',
+      clr_all_q: 'Clear the whole karaoke?', clr_all_t: 'ALL bookings will be deleted (queued, absent and sung).', clr_all_ok: 'Clear all',
+      clr_ans_q: 'Clear the answers?', clr_ans_t: 'All game answers will be deleted.', clr_ans_ok: 'Clear',
+      newgame_lab: 'New game name (optional)', newgame_ph: 'e.g. Guess the song – round 2',
+      newgame_q: 'Start a new game?', newgame_t: 'Current answers will be deleted and answering reopened.', newgame_ok: 'Start',
+      toast_newgame: 'New game ready!', toast_savedtitle: 'Game name saved',
+      net_current: 'current', no_network: 'No network found: connect the PC to Wi‑Fi and restart the program.',
+      server_unreachable: 'Server unreachable: is the program open on the PC?'
+    }
+  };
+  const T = (k) => (D[LANG] && D[LANG][k] != null) ? D[LANG][k] : (D.en[k] != null ? D.en[k] : k);
+  function applyStatic() {
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const v = T(el.dataset.i18n); if (v != null) el.textContent = v; });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { const v = T(el.dataset.i18nPh); if (v != null) el.placeholder = v; });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => { const v = T(el.dataset.i18nHtml); if (v != null) el.innerHTML = v; });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { const v = T(el.dataset.i18nTitle); if (v != null) el.title = v; });
+  }
+  applyStatic();
+  document.title = T('doc_title');
+
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -236,7 +351,7 @@
     const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
     setTimeout(() => d.remove(), 2200);
   }
-  function time(ts, sec) { return new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: sec ? '2-digit' : undefined }); }
+  function time(ts, sec) { return new Date(ts).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit', second: sec ? '2-digit' : undefined }); }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(label, cls, title, fn) { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; if (title) b.title = title; b.addEventListener('click', fn); return b; }
 
@@ -247,15 +362,15 @@
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     let j = {}; try { j = await r.json(); } catch (e) {}
-    if (r.status === 401) { logout('PIN errato o cambiato.'); throw new Error('PIN'); }
-    if (!r.ok) { toast(j.error || 'Errore'); throw new Error(j.error); }
+    if (r.status === 401) { logout(T('pin_wrong')); throw new Error('PIN'); }
+    if (!r.ok) { toast(j.error || T('err_generic')); throw new Error(j.error); }
     return j;
   }
 
   // ---------- conferma
   function confirmBox(title, text, yesLabel, extraNode) {
     return new Promise((resolve) => {
-      $('cfTitle').textContent = title; $('cfText').textContent = text; $('cfYes').textContent = yesLabel || 'Conferma';
+      $('cfTitle').textContent = title; $('cfText').textContent = text; $('cfYes').textContent = yesLabel || T('confirm');
       $('cfExtra').innerHTML = ''; if (extraNode) $('cfExtra').appendChild(extraNode);
       $('confirmModal').hidden = false;
       const done = (v) => { $('confirmModal').hidden = true; $('cfYes').onclick = $('cfNo').onclick = null; resolve(v); };
@@ -302,12 +417,12 @@
     lastRaw = raw;
     try { data = JSON.parse(raw); render(); if (data.version) $('ver').textContent = 'Synergy Tool Karaoke v' + data.version; } catch (e) {}
   }
-  function setConn(on) { $('dot').classList.toggle('on', on); $('connText').textContent = on ? 'in diretta' : 'riconnessione…'; }
+  function setConn(on) { $('dot').classList.toggle('on', on); $('connText').textContent = on ? T('conn_live') : T('conn_reconnecting'); }
   async function poll() {
     if (!pin) return;
     try {
       const r = await fetch('/api/admin/state', { cache: 'no-store', headers: { 'X-Admin-Pin': pin } });
-      if (r.status === 401) return logout('PIN errato o cambiato.');
+      if (r.status === 401) return logout(T('pin_wrong'));
       if (r.ok) { receive(await r.text()); setConn(true); }
     } catch (e) { setConn(false); }
   }
@@ -331,10 +446,10 @@
     const what = el('div', 'what'); what.appendChild(document.createTextNode('🎵 ' + k.song));
     if (k.artist) what.appendChild(el('span', 'artist', ' – ' + k.artist));
     mid.appendChild(what);
-    let meta = 'Inviata alle ' + time(k.ts);
-    if (kind === 'done' && k.doneAt) meta += ' · cantato alle ' + time(k.doneAt);
-    if (kind === 'next') meta = '▶ PROSSIMO · ' + meta;
-    if (k.calledAt && (kind === 'next' || kind === 'wait')) { row.classList.add('called'); meta = '📣 CHIAMATO alle ' + time(k.calledAt, true) + ' · ' + meta.replace('▶ PROSSIMO · ', ''); }
+    let meta = T('sent_at') + time(k.ts);
+    if (kind === 'done' && k.doneAt) meta += T('sung_at') + time(k.doneAt);
+    if (kind === 'next') meta = T('next_tag') + meta;
+    if (k.calledAt && (kind === 'next' || kind === 'wait')) { row.classList.add('called'); meta = T('called_at_a') + time(k.calledAt, true) + ' · ' + meta.replace(T('next_tag'), ''); }
     mid.appendChild(el('div', 'meta', meta));
     row.appendChild(mid);
     const acts = el('div', 'acts');
@@ -342,23 +457,23 @@
     if (kind === 'next' || kind === 'wait') {
       acts.append(
         k.calledAt
-          ? btn('📣 Di nuovo', 'call again', 'Fai vibrare di nuovo il telefono', () => act('call'))
-          : btn('📣 Chiama', 'call', 'Fai vibrare il telefono: "Tocca a te!"', () => act('call')),
-        btn('✓ Cantato', 'ok', 'Segna come cantato', () => act('done')),
-        btn('↷ Assente', 'warn', 'Non c’è: spostalo tra i da richiamare', () => act('skip')),
-        btn('↑', 'icon ghost', 'Sposta su', () => act('move', { dir: 'up' })),
-        btn('↓', 'icon ghost', 'Sposta giù', () => act('move', { dir: 'down' })),
+          ? btn(T('btn_again'), 'call again', T('btn_again_t'), () => act('call'))
+          : btn(T('btn_call'), 'call', T('btn_call_t'), () => act('call')),
+        btn(T('btn_sung'), 'ok', T('btn_sung_t'), () => act('done')),
+        btn(T('btn_absent'), 'warn', T('btn_absent_t'), () => act('skip')),
+        btn('↑', 'icon ghost', T('btn_up_t'), () => act('move', { dir: 'up' })),
+        btn('↓', 'icon ghost', T('btn_down_t'), () => act('move', { dir: 'down' })),
       );
     } else if (kind === 'skipped') {
       acts.append(
-        btn('↩ In cima alla coda', 'primary', 'Rimetti in cima alla coda, poi premi Chiama', () => act('recall')),
-        btn('✓ Cantato', 'ok', 'Segna come cantato', () => act('done')),
+        btn(T('btn_totop'), 'primary', T('btn_totop_t'), () => act('recall')),
+        btn(T('btn_sung'), 'ok', T('btn_sung_t'), () => act('done')),
       );
     } else if (kind === 'done') {
-      acts.append(btn('↶ Annulla', 'ghost', 'Rimetti in coda', () => act('requeue')));
+      acts.append(btn(T('btn_undo'), 'ghost', T('btn_undo_t'), () => act('requeue')));
     }
-    acts.append(btn('🗑', 'icon danger', 'Elimina', async () => {
-      if (await confirmBox('Eliminare la prenotazione?', k.name + ' – ' + k.song, 'Elimina')) act('delete');
+    acts.append(btn('🗑', 'icon danger', T('btn_delete_t'), async () => {
+      if (await confirmBox(T('del_booking_q'), k.name + ' – ' + k.song, T('delete'))) act('delete');
     }));
     row.appendChild(acts);
     return row;
@@ -371,14 +486,14 @@
     const done = all.filter((k) => k.status === 'done').sort((a, b) => b.doneAt - a.doneAt);
     $('cWait').textContent = wait.length; $('cSkip').textContent = skip.length; $('cDone').textContent = done.length;
     const lw = $('listWait'); lw.innerHTML = '';
-    if (!wait.length) lw.appendChild(el('div', 'empty card', 'Nessuna prenotazione in coda. Fai inquadrare il QR ai clienti! 🎤'));
+    if (!wait.length) lw.appendChild(el('div', 'empty card', T('empty_karaoke')));
     wait.forEach((k, i) => lw.appendChild(kRow(k, i, i === 0 ? 'next' : 'wait')));
     const ls = $('listSkip'); ls.innerHTML = ''; $('skipBox').hidden = !skip.length;
     skip.forEach((k, i) => ls.appendChild(kRow(k, i, 'skipped')));
     const ld = $('listDone'); ld.innerHTML = ''; $('doneBox').hidden = !done.length;
     done.forEach((k, i) => ld.appendChild(kRow(k, i, 'done')));
     $('kOpen').checked = data.karaokeOpen;
-    $('kOpenTxt').textContent = data.karaokeOpen ? 'Prenotazioni aperte' : 'Prenotazioni chiuse';
+    $('kOpenTxt').textContent = data.karaokeOpen ? T('k_open_on') : T('k_open_off');
   }
 
   // ---------- giochi
@@ -386,7 +501,7 @@
     const list = $('listGames'); list.innerHTML = '';
     const f = $('gFilter').value.trim().toLowerCase();
     $('cGames').textContent = data.games.length;
-    if (!data.games.length) list.appendChild(el('div', 'empty card', 'Ancora nessuna risposta. 🧩'));
+    if (!data.games.length) list.appendChild(el('div', 'empty card', T('empty_games')));
     data.games.forEach((g, i) => {
       const hit = f && g.answer.toLowerCase().includes(f);
       const row = el('div', 'row grow' + (i === 0 ? ' first' : '') + (hit ? ' hit' : '') + (g.wonAt ? ' won' : ''));
@@ -395,20 +510,20 @@
       const mid = el('div');
       mid.appendChild(el('div', 'who', g.name));
       mid.appendChild(el('div', 'answer', g.answer));
-      mid.appendChild(el('div', 'meta', (g.wonAt ? '🏆 INDOVINATO · ' : (i === 0 ? '⚡ PRIMA RISPOSTA · ' : '')) + 'Inviata alle ' + time(g.ts, true)));
+      mid.appendChild(el('div', 'meta', (g.wonAt ? T('won_tag') : (i === 0 ? T('first_tag') : '')) + T('sent_at') + time(g.ts, true)));
       row.appendChild(mid);
       const acts = el('div', 'acts');
       acts.append(g.wonAt
-        ? btn('↶ Annulla vittoria', 'ghost', 'Togli il segno di vittoria', () => api('games/win', { id: g.id, won: false }).catch(() => {}))
-        : btn('🏆 Indovinato', 'win', 'Il telefono di chi ha risposto festeggia', () => api('games/win', { id: g.id }).catch(() => {})));
-      acts.append(btn('🗑', 'icon danger', 'Elimina risposta', async () => {
-        if (await confirmBox('Eliminare la risposta?', g.name + ': ' + g.answer, 'Elimina')) api('games/delete', { id: g.id }).catch(() => {});
+        ? btn(T('btn_undo_win'), 'ghost', T('btn_undo_win_t'), () => api('games/win', { id: g.id, won: false }).catch(() => {}))
+        : btn(T('btn_guessed'), 'win', T('btn_guessed_t'), () => api('games/win', { id: g.id }).catch(() => {})));
+      acts.append(btn('🗑', 'icon danger', T('btn_del_answer_t'), async () => {
+        if (await confirmBox(T('del_answer_q'), g.name + ': ' + g.answer, T('delete'))) api('games/delete', { id: g.id }).catch(() => {});
       }));
       row.appendChild(acts);
       list.appendChild(row);
     });
     $('gOpen').checked = data.gamesOpen;
-    $('gOpenTxt').textContent = data.gamesOpen ? 'Risposte aperte' : 'Risposte chiuse';
+    $('gOpenTxt').textContent = data.gamesOpen ? T('g_open_on') : T('g_open_off');
     if (document.activeElement !== $('gTitle')) $('gTitle').value = data.gameTitle || '';
   }
   $('gFilter').addEventListener('input', () => data && renderG());
@@ -432,23 +547,23 @@
   $('kOpen').addEventListener('change', (e) => api('karaoke/open', { open: e.target.checked }).catch(() => {}));
   $('gOpen').addEventListener('change', (e) => api('games/open', { open: e.target.checked }).catch(() => {}));
   $('kClearDone').addEventListener('click', async () => {
-    if (await confirmBox('Togliere chi ha già cantato?', 'Le prenotazioni in coda e gli assenti restano.', 'Togli')) api('karaoke/clear', { scope: 'done' }).catch(() => {});
+    if (await confirmBox(T('clr_done_q'), T('clr_done_t'), T('clr_done_ok'))) api('karaoke/clear', { scope: 'done' }).catch(() => {});
   });
   $('kClearAll').addEventListener('click', async () => {
-    if (await confirmBox('Svuotare tutto il karaoke?', 'Verranno cancellate TUTTE le prenotazioni (in coda, assenti e cantati).', 'Svuota tutto')) api('karaoke/clear', { scope: 'all' }).catch(() => {});
+    if (await confirmBox(T('clr_all_q'), T('clr_all_t'), T('clr_all_ok'))) api('karaoke/clear', { scope: 'all' }).catch(() => {});
   });
   $('gClear').addEventListener('click', async () => {
-    if (await confirmBox('Svuotare le risposte?', 'Verranno cancellate tutte le risposte del gioco.', 'Svuota')) api('games/clear', {}).catch(() => {});
+    if (await confirmBox(T('clr_ans_q'), T('clr_ans_t'), T('clr_ans_ok'))) api('games/clear', {}).catch(() => {});
   });
   $('gNew').addEventListener('click', async () => {
-    const box = el('div'); const lab = el('label', '', 'Nome del nuovo gioco (facoltativo)'); const inp = el('input');
-    inp.maxLength = 80; inp.placeholder = 'Es. Indovina la canzone – round 2'; box.append(lab, inp);
+    const box = el('div'); const lab = el('label', '', T('newgame_lab')); const inp = el('input');
+    inp.maxLength = 80; inp.placeholder = T('newgame_ph'); box.append(lab, inp);
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cfYes').click(); });
-    if (await confirmBox('Iniziare un nuovo gioco?', 'Le risposte attuali verranno cancellate e le risposte saranno riaperte.', 'Inizia', box)) {
-      try { await api('games/clear', { title: inp.value }); await api('games/open', { open: true }); $('gFilter').value = ''; toast('Nuovo gioco pronto!'); } catch (e) {}
+    if (await confirmBox(T('newgame_q'), T('newgame_t'), T('newgame_ok'), box)) {
+      try { await api('games/clear', { title: inp.value }); await api('games/open', { open: true }); $('gFilter').value = ''; toast(T('toast_newgame')); } catch (e) {}
     }
   });
-  $('gSaveTitle').addEventListener('click', () => api('games/title', { title: $('gTitle').value }).then(() => toast('Nome del gioco salvato')).catch(() => {}));
+  $('gSaveTitle').addEventListener('click', () => api('games/title', { title: $('gTitle').value }).then(() => toast(T('toast_savedtitle'))).catch(() => {}));
   $('gTitle').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('gSaveTitle').click(); });
 
   // ---------- QR
@@ -472,12 +587,12 @@
     const local = /^(localhost|127\.)/.test(location.hostname);
     const addrs = info.addresses.slice();
     // se il gestore è già collegato tramite IP (es. dal telefono) usa quello
-    if (!local && !addrs.some((a) => a.ip === location.hostname)) addrs.unshift({ ip: location.hostname, name: 'attuale' });
+    if (!local && !addrs.some((a) => a.ip === location.hostname)) addrs.unshift({ ip: location.hostname, name: T('net_current') });
     addrs.forEach((a) => { const o = el('option', '', a.ip + '  (' + a.name + ')'); o.value = a.ip; sel.appendChild(o); });
     const saved = store.get('adminIp', '');
     if (!local) sel.value = location.hostname; else if (addrs.some((a) => a.ip === saved)) sel.value = saved;
     $('ipPick').hidden = addrs.length < 2;
-    if (!addrs.length) { $('qrBox').innerHTML = ''; $('qrUrl').textContent = 'Nessuna rete trovata: collega il PC al Wi‑Fi e riavvia il programma.'; }
+    if (!addrs.length) { $('qrBox').innerHTML = ''; $('qrUrl').textContent = T('no_network'); }
     else drawQr();
     $('qrModal').hidden = false;
   });
@@ -494,7 +609,7 @@
   // ---------- avvio
   fetch('/api/info').then((r) => r.json()).then((j) => { $('pinHint').hidden = !j.defaultPin; }).catch(() => {});
   if (pin) {
-    api('info').then(start).catch((e) => { if (e.message !== 'PIN' && $('appView').hidden) { logout(); $('loginMsg').innerHTML = '<div class="notice err">Server non raggiungibile: il programma è aperto sul PC?</div>'; } });
+    api('info').then(start).catch((e) => { if (e.message !== 'PIN' && $('appView').hidden) { logout(); $('loginMsg').innerHTML = '<div class="notice err">' + T('server_unreachable') + '</div>'; } });
   } else logout();
 })();
 </script>

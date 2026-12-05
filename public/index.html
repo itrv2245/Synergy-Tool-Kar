@@ -75,54 +75,54 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><div class="logo">🎤</div><div>Synergy Tool Karaoke<small>Karaoke &amp; Giochi</small></div></div>
-    <div class="conn"><span class="dot" id="dot"></span><span id="connText">connessione…</span></div>
+    <div class="brand"><div class="logo">🎤</div><div>Synergy Tool Karaoke<small data-i18n="subtitle">Karaoke &amp; Giochi</small></div></div>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connText" data-i18n="conn_connecting">connessione…</span></div>
   </header>
 
   <!-- ===================== KARAOKE ===================== -->
   <section id="view-karaoke">
-    <h1>Prenota il tuo brano</h1>
-    <p class="lead">Compila e invia: il gestore ti chiamerà quando è il tuo turno.</p>
-    <div class="notice warn" id="kClosed" hidden>Le prenotazioni karaoke sono chiuse in questo momento.</div>
+    <h1 data-i18n="k_h1">Prenota il tuo brano</h1>
+    <p class="lead" data-i18n="k_lead">Compila e invia: il gestore ti chiamerà quando è il tuo turno.</p>
+    <div class="notice warn" id="kClosed" data-i18n="k_closed" hidden>Le prenotazioni karaoke sono chiuse in questo momento.</div>
     <form class="card" id="kForm" autocomplete="on" novalidate>
-      <label for="kName">Il tuo nome <span class="req">*</span></label>
-      <input id="kName" name="name" maxlength="40" placeholder="Es. Giulia" autocomplete="given-name" required>
-      <label for="kSong">Titolo del brano <span class="req">*</span></label>
-      <input id="kSong" name="song" maxlength="80" placeholder="Es. Albachiara" autocomplete="off" required>
-      <label for="kArtist">Cantante originale <span class="opt">(facoltativo)</span></label>
-      <input id="kArtist" name="artist" maxlength="60" placeholder="Es. Vasco Rossi" autocomplete="off">
-      <button class="btn primary big" type="submit" id="kBtn">🎤 Prenota</button>
+      <label for="kName"><span data-i18n="lbl_name">Il tuo nome</span> <span class="req">*</span></label>
+      <input id="kName" name="name" maxlength="40" placeholder="Es. Giulia" data-i18n-ph="ph_name" autocomplete="given-name" required>
+      <label for="kSong"><span data-i18n="lbl_song">Titolo del brano</span> <span class="req">*</span></label>
+      <input id="kSong" name="song" maxlength="80" placeholder="Es. Albachiara" data-i18n-ph="ph_song" autocomplete="off" required>
+      <label for="kArtist"><span data-i18n="lbl_artist">Cantante originale</span> <span class="opt" data-i18n="optional">(facoltativo)</span></label>
+      <input id="kArtist" name="artist" maxlength="60" placeholder="Es. Vasco Rossi" data-i18n-ph="ph_artist" autocomplete="off">
+      <button class="btn primary big" type="submit" id="kBtn" data-i18n="btn_book">🎤 Prenota</button>
       <div id="kMsg"></div>
     </form>
 
     <div class="mine" id="kMineBox" hidden>
-      <h2>Le tue prenotazioni</h2>
+      <h2 data-i18n="k_mine_h2">Le tue prenotazioni</h2>
       <div id="kMine"></div>
     </div>
   </section>
 
   <!-- ===================== GIOCHI ===================== -->
   <section id="view-games" hidden>
-    <h1>Invia la soluzione</h1>
+    <h1 data-i18n="g_h1">Invia la soluzione</h1>
     <div id="gTitleBox" hidden><span class="game-title" id="gTitle"></span></div>
-    <p class="lead">Più sei veloce, prima compari nella lista del gestore.</p>
+    <p class="lead" data-i18n="g_lead">Più sei veloce, prima compari nella lista del gestore.</p>
     <div class="winners" id="gWinners" hidden></div>
-    <div class="notice warn" id="gClosed" hidden>Le risposte sono chiuse in questo momento. Aspetta il prossimo gioco!</div>
+    <div class="notice warn" id="gClosed" data-i18n="g_closed" hidden>Le risposte sono chiuse in questo momento. Aspetta il prossimo gioco!</div>
     <form class="card" id="gForm" autocomplete="on" novalidate>
-      <label for="gName">Il tuo nome <span class="req">*</span></label>
-      <input id="gName" name="name" maxlength="40" placeholder="Es. Giulia" autocomplete="given-name" required>
-      <label for="gAnswer">La tua soluzione <span class="req">*</span></label>
-      <input id="gAnswer" name="answer" maxlength="200" placeholder="Scrivi qui la risposta" autocomplete="off" required>
-      <button class="btn primary big" type="submit" id="gBtn">🚀 Invia risposta</button>
+      <label for="gName"><span data-i18n="lbl_name">Il tuo nome</span> <span class="req">*</span></label>
+      <input id="gName" name="name" maxlength="40" placeholder="Es. Giulia" data-i18n-ph="ph_name" autocomplete="given-name" required>
+      <label for="gAnswer"><span data-i18n="lbl_answer">La tua soluzione</span> <span class="req">*</span></label>
+      <input id="gAnswer" name="answer" maxlength="200" placeholder="Scrivi qui la risposta" data-i18n-ph="ph_answer" autocomplete="off" required>
+      <button class="btn primary big" type="submit" id="gBtn" data-i18n="btn_send_answer">🚀 Invia risposta</button>
       <div id="gMsg"></div>
     </form>
 
     <div class="mine" id="gMineBox" hidden>
-      <h2>Le tue risposte a questo gioco</h2>
+      <h2 data-i18n="g_mine_h2">Le tue risposte a questo gioco</h2>
       <div id="gMine"></div>
     </div>
   </section>
-  <p class="version"><a id="donate" class="donate-link" href="#" target="_blank" rel="noopener" hidden>☕ Ti piace l'app? Offri un caffè allo sviluppatore</a></p>
+  <p class="version"><a id="donate" class="donate-link" href="#" target="_blank" rel="noopener" data-i18n="donate" hidden>☕ Ti piace l'app? Offri un caffè allo sviluppatore</a></p>
   <p class="version" id="ver"></p>
 </div>
 
@@ -139,14 +139,91 @@
 </div>
 
 <nav class="tabs">
-  <button type="button" data-tab="karaoke" class="active"><span class="ico">🎤</span>Karaoke</button>
-  <button type="button" data-tab="games"><span class="ico">🧩</span>Giochi</button>
+  <button type="button" data-tab="karaoke" class="active"><span class="ico">🎤</span><span data-i18n="tab_karaoke">Karaoke</span></button>
+  <button type="button" data-tab="games"><span class="ico">🧩</span><span data-i18n="tab_games">Giochi</span></button>
 </nav>
 
 <script>
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
+
+  // ---------- lingua automatica in base al browser (italiano -> it, tutto il resto -> en)
+  const LANG = String(navigator.language || navigator.userLanguage || 'en').toLowerCase().indexOf('it') === 0 ? 'it' : 'en';
+  document.documentElement.lang = LANG;
+  const LOC = LANG === 'it' ? 'it-IT' : 'en-GB';
+  const D = {
+    it: {
+      subtitle: 'Karaoke & Giochi',
+      conn_connecting: 'connessione…', conn_live: 'in diretta', conn_reconnecting: 'riconnessione…',
+      k_h1: 'Prenota il tuo brano',
+      k_lead: 'Compila e invia: il gestore ti chiamerà quando è il tuo turno.',
+      k_closed: 'Le prenotazioni karaoke sono chiuse in questo momento.',
+      lbl_name: 'Il tuo nome', ph_name: 'Es. Giulia',
+      lbl_song: 'Titolo del brano', ph_song: 'Es. Albachiara',
+      lbl_artist: 'Cantante originale', optional: '(facoltativo)', ph_artist: 'Es. Vasco Rossi',
+      btn_book: '🎤 Prenota',
+      k_mine_h2: 'Le tue prenotazioni',
+      g_h1: 'Invia la soluzione',
+      g_lead: 'Più sei veloce, prima compari nella lista del gestore.',
+      g_closed: 'Le risposte sono chiuse in questo momento. Aspetta il prossimo gioco!',
+      lbl_answer: 'La tua soluzione', ph_answer: 'Scrivi qui la risposta',
+      btn_send_answer: '🚀 Invia risposta',
+      g_mine_h2: 'Le tue risposte a questo gioco',
+      donate: "☕ Ti piace l'app? Offri un caffè allo sviluppatore",
+      tab_karaoke: 'Karaoke', tab_games: 'Giochi',
+      err_send: 'Errore di invio, riprova.',
+      err_name: 'Scrivi il tuo nome.', err_song: 'Scrivi il titolo del brano.', err_answer: 'Scrivi la soluzione.',
+      ok_karaoke: '✅ Prenotazione inviata! Tieni questa pagina aperta: quando è il tuo turno il telefono vibra e suona.',
+      ok_answer_a: '✅ Risposta inviata alle ', ok_answer_b: '! Tieni la pagina aperta: se indovini, il telefono festeggia 🎉',
+      pill_your_turn: 'Tocca a te!', pill_sung: 'Cantato ✓', pill_called: 'Ti abbiamo chiamato!',
+      pill_next: 'Sei il prossimo!', pill_inqueue: 'In coda',
+      small_inqueue: 'in coda', small_order: 'arrivo',
+      suffix_go_host: ' · vai dal gestore!', suffix_tell_host: ' · avvisa il gestore che ci sei',
+      sent_at_prefix: 'Inviata alle ', pill_guessed: 'Indovinato!',
+      winner_one: '🏆 Ha indovinato: ', winner_many: '🏆 Hanno indovinato: ', winner_end: '!',
+      call_title: 'TOCCA A TE!', call_hint: 'Vai dal gestore, il microfono ti aspetta!', call_ok: 'Arrivo! 🏃', call_tab: '🎤 TOCCA A TE!',
+      win_title: 'COMPLIMENTI!', win_hint: 'Hai indovinato! Passa dal gestore 🎉', win_ok: 'Grazie! 🎉', win_tab: '🏆 HAI INDOVINATO!'
+    },
+    en: {
+      subtitle: 'Karaoke & Games',
+      conn_connecting: 'connecting…', conn_live: 'live', conn_reconnecting: 'reconnecting…',
+      k_h1: 'Book your song',
+      k_lead: "Fill in and send: the host will call you when it's your turn.",
+      k_closed: 'Karaoke bookings are closed right now.',
+      lbl_name: 'Your name', ph_name: 'e.g. Giulia',
+      lbl_song: 'Song title', ph_song: 'e.g. Yesterday',
+      lbl_artist: 'Original artist', optional: '(optional)', ph_artist: 'e.g. The Beatles',
+      btn_book: '🎤 Book',
+      k_mine_h2: 'Your bookings',
+      g_h1: 'Send your answer',
+      g_lead: "The faster you are, the higher you appear on the host's list.",
+      g_closed: 'Answers are closed right now. Wait for the next game!',
+      lbl_answer: 'Your answer', ph_answer: 'Type your answer here',
+      btn_send_answer: '🚀 Send answer',
+      g_mine_h2: 'Your answers for this game',
+      donate: '☕ Like the app? Buy the developer a coffee',
+      tab_karaoke: 'Karaoke', tab_games: 'Games',
+      err_send: 'Send error, please try again.',
+      err_name: 'Enter your name.', err_song: 'Enter the song title.', err_answer: 'Enter your answer.',
+      ok_karaoke: "✅ Booking sent! Keep this page open: when it's your turn your phone will vibrate and ring.",
+      ok_answer_a: '✅ Answer sent at ', ok_answer_b: "! Keep the page open: if you're right, your phone will celebrate 🎉",
+      pill_your_turn: 'Your turn!', pill_sung: 'Sung ✓', pill_called: 'We called you!',
+      pill_next: "You're next!", pill_inqueue: 'In queue',
+      small_inqueue: 'in queue', small_order: 'order',
+      suffix_go_host: ' · go to the host!', suffix_tell_host: " · let the host know you're here",
+      sent_at_prefix: 'Sent at ', pill_guessed: 'Correct!',
+      winner_one: '🏆 Winner: ', winner_many: '🏆 Winners: ', winner_end: '!',
+      call_title: 'YOUR TURN!', call_hint: 'Go to the host, the mic is waiting!', call_ok: 'Coming! 🏃', call_tab: '🎤 YOUR TURN!',
+      win_title: 'CONGRATS!', win_hint: 'You got it right! See the host 🎉', win_ok: 'Thanks! 🎉', win_tab: '🏆 YOU WON!'
+    }
+  };
+  const t = (k) => (D[LANG] && D[LANG][k] != null) ? D[LANG][k] : (D.en[k] != null ? D.en[k] : k);
+  function applyStatic() {
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); if (v != null) el.textContent = v; });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { const v = t(el.dataset.i18nPh); if (v != null) el.placeholder = v; });
+  }
+  applyStatic();
 
   // ---------- memoria locale del telefono (sicura anche se bloccata)
   const store = {
@@ -175,12 +252,12 @@
   function rememberName(n) { store.set('name', n); if (!$('kName').value) $('kName').value = n; if (!$('gName').value) $('gName').value = n; }
 
   function msg(el, cls, text) { el.innerHTML = ''; if (!text) return; const d = document.createElement('div'); d.className = 'notice ' + cls; d.textContent = text; el.appendChild(d); }
-  function time(ts) { return new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+  function time(ts) { return new Date(ts).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); }
 
   async function post(url, data) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     let j = {}; try { j = await r.json(); } catch (e) {}
-    if (!r.ok) throw new Error(j.error || 'Errore di invio, riprova.');
+    if (!r.ok) throw new Error(j.error || t('err_send'));
     return j;
   }
 
@@ -188,15 +265,15 @@
   $('kForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('kName').value.trim(), song = $('kSong').value.trim(), artist = $('kArtist').value.trim();
-    if (!name) { msg($('kMsg'), 'err', 'Scrivi il tuo nome.'); $('kName').focus(); return; }
-    if (!song) { msg($('kMsg'), 'err', 'Scrivi il titolo del brano.'); $('kSong').focus(); return; }
+    if (!name) { msg($('kMsg'), 'err', t('err_name')); $('kName').focus(); return; }
+    if (!song) { msg($('kMsg'), 'err', t('err_song')); $('kSong').focus(); return; }
     $('kBtn').disabled = true;
     unlockAudio();
     try {
       const j = await post('/api/karaoke', { name, song, artist });
       myK.push(j.item); pending.add(j.item.id); store.set('myKaraoke', myK); rememberName(name);
       $('kSong').value = ''; $('kArtist').value = '';
-      msg($('kMsg'), 'ok', '✅ Prenotazione inviata! Tieni questa pagina aperta: quando è il tuo turno il telefono vibra e suona.');
+      msg($('kMsg'), 'ok', t('ok_karaoke'));
       renderK();
       setTimeout(() => $('kMsg').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     } catch (err) { msg($('kMsg'), 'err', err.message); }
@@ -222,13 +299,13 @@
       main.append(t1, t2);
       const st = document.createElement('span');
       const called = pub && pub.called && pub.called[k.id];
-      if (called) { row.classList.add('called'); st.className = 'pill accent blink'; st.textContent = 'Tocca a te!'; pos.textContent = '🎤'; t2.textContent += ' · vai dal gestore!'; }
-      else if (pub && pub.done.includes(k.id)) { st.className = 'pill ok'; st.textContent = 'Cantato ✓'; pos.textContent = '🎉'; }
-      else if (pub && pub.skipped.includes(k.id)) { st.className = 'pill warn'; st.textContent = 'Ti abbiamo chiamato!'; pos.textContent = '📣'; t2.textContent += ' · avvisa il gestore che ci sei'; }
+      if (called) { row.classList.add('called'); st.className = 'pill accent blink'; st.textContent = t('pill_your_turn'); pos.textContent = '🎤'; t2.textContent += t('suffix_go_host'); }
+      else if (pub && pub.done.includes(k.id)) { st.className = 'pill ok'; st.textContent = t('pill_sung'); pos.textContent = '🎉'; }
+      else if (pub && pub.skipped.includes(k.id)) { st.className = 'pill warn'; st.textContent = t('pill_called'); pos.textContent = '📣'; t2.textContent += t('suffix_tell_host'); }
       else if (pub) {
         const i = pub.queue.indexOf(k.id);
-        if (i === 0) { st.className = 'pill accent'; st.textContent = 'Sei il prossimo!'; pos.innerHTML = '1<small>in coda</small>'; }
-        else { st.className = 'pill'; st.textContent = 'In coda'; pos.innerHTML = (i + 1) + '<small>in coda</small>'; }
+        if (i === 0) { st.className = 'pill accent'; st.textContent = t('pill_next'); pos.innerHTML = '1<small>' + t('small_inqueue') + '</small>'; }
+        else { st.className = 'pill'; st.textContent = t('pill_inqueue'); pos.innerHTML = (i + 1) + '<small>' + t('small_inqueue') + '</small>'; }
       } else { st.className = 'pill'; st.textContent = '…'; pos.textContent = '·'; }
       row.append(pos, main, st);
       box.appendChild(row);
@@ -239,8 +316,8 @@
   $('gForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('gName').value.trim(), answer = $('gAnswer').value.trim();
-    if (!name) { msg($('gMsg'), 'err', 'Scrivi il tuo nome.'); $('gName').focus(); return; }
-    if (!answer) { msg($('gMsg'), 'err', 'Scrivi la soluzione.'); $('gAnswer').focus(); return; }
+    if (!name) { msg($('gMsg'), 'err', t('err_name')); $('gName').focus(); return; }
+    if (!answer) { msg($('gMsg'), 'err', t('err_answer')); $('gAnswer').focus(); return; }
     $('gBtn').disabled = true;
     unlockAudio();
     try {
@@ -248,7 +325,7 @@
       pending.add(j.item.id);
       myG.push({ id: j.item.id, answer: j.item.answer, ts: j.item.ts }); store.set('myGames', myG); rememberName(name);
       $('gAnswer').value = '';
-      msg($('gMsg'), 'ok', '✅ Risposta inviata alle ' + time(j.item.ts) + '! Tieni la pagina aperta: se indovini, il telefono festeggia 🎉');
+      msg($('gMsg'), 'ok', t('ok_answer_a') + time(j.item.ts) + t('ok_answer_b'));
       renderG();
       setTimeout(() => $('gMsg').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     } catch (err) { msg($('gMsg'), 'err', err.message); }
@@ -263,15 +340,15 @@
       const row = document.createElement('div'); row.className = 'item';
       const main = document.createElement('div'); main.className = 'main';
       const t1 = document.createElement('div'); t1.className = 't1'; t1.textContent = g.answer;
-      const t2 = document.createElement('div'); t2.className = 't2'; t2.textContent = 'Inviata alle ' + time(g.ts);
+      const t2 = document.createElement('div'); t2.className = 't2'; t2.textContent = t('sent_at_prefix') + time(g.ts);
       main.append(t1, t2);
       const pos = document.createElement('div'); pos.className = 'pos';
       const i = pub ? pub.gameIds.indexOf(g.id) : -1;
-      pos.innerHTML = i >= 0 ? (i + 1) + '<small>arrivo</small>' : '·';
+      pos.innerHTML = i >= 0 ? (i + 1) + '<small>' + t('small_order') + '</small>' : '·';
       row.append(pos, main);
       if (pub && (pub.winners || []).some((w) => w.id === g.id)) {
         row.classList.add('won'); pos.textContent = '🏆';
-        const st = document.createElement('span'); st.className = 'pill gold'; st.textContent = 'Indovinato!'; row.appendChild(st);
+        const st = document.createElement('span'); st.className = 'pill gold'; st.textContent = t('pill_guessed'); row.appendChild(st);
       }
       box.appendChild(row);
     });
@@ -283,8 +360,8 @@
     $('gTitleBox').hidden = !pub.gameTitle; $('gTitle').textContent = pub.gameTitle ? '🧩 ' + pub.gameTitle : '';
     const w = pub.winners || [];
     $('gWinners').hidden = !w.length;
-    $('gWinners').textContent = w.length ? '🏆 Ha indovinato: ' + w.map((x) => x.name).join(', ') + '!' : '';
-    if (w.length > 1) $('gWinners').textContent = '🏆 Hanno indovinato: ' + w.map((x) => x.name).join(', ') + '!';
+    $('gWinners').textContent = w.length ? t('winner_one') + w.map((x) => x.name).join(', ') + t('winner_end') : '';
+    if (w.length > 1) $('gWinners').textContent = t('winner_many') + w.map((x) => x.name).join(', ') + t('winner_end');
     if (pub.version) $('ver').textContent = 'Synergy Tool Karaoke v' + pub.version;
     renderK(); renderG();
     checkAlerts();
@@ -331,9 +408,9 @@
 
   // Avvisi a tutto schermo: "call" = Tocca a te!, "win" = Hai indovinato!
   const ALERTS = {
-    call: { icon: '🎤', title: 'TOCCA A TE!', hint: 'Vai dal gestore, il microfono ti aspetta!', ok: 'Arrivo! 🏃', tab: '🎤 TOCCA A TE!',
+    call: { icon: '🎤', title: t('call_title'), hint: t('call_hint'), ok: t('call_ok'), tab: t('call_tab'),
             vib: [500, 150, 500, 150, 900], sound: beep, every: 2500, max: 30000 },
-    win:  { icon: '🏆', title: 'COMPLIMENTI!', hint: 'Hai indovinato! Passa dal gestore 🎉', ok: 'Grazie! 🎉', tab: '🏆 HAI INDOVINATO!',
+    win:  { icon: '🏆', title: t('win_title'), hint: t('win_hint'), ok: t('win_ok'), tab: t('win_tab'),
             vib: [200, 80, 200, 80, 200, 80, 700], sound: fanfare, every: 3500, max: 15000 },
   };
   let ack = store.get('ackCalls', {});    // {id: orario chiamata già vista}
@@ -396,7 +473,7 @@
     lastRaw = raw;
     try { pub = JSON.parse(raw); applyPublic(); } catch (e) {}
   }
-  function setConn(on) { $('dot').classList.toggle('on', on); $('connText').textContent = on ? 'in diretta' : 'riconnessione…'; }
+  function setConn(on) { $('dot').classList.toggle('on', on); $('connText').textContent = on ? t('conn_live') : t('conn_reconnecting'); }
   function connect() {
     if (es) es.close();
     es = new EventSource('/api/stream');

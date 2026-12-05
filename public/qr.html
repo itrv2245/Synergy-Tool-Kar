@@ -19,16 +19,40 @@
 </style>
 </head>
 <body>
-<div class="tools"><button onclick="window.print()">🖨 Stampa</button><button onclick="document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()">⛶ Schermo intero</button></div>
+<div class="tools"><button onclick="window.print()" data-i18n="print">🖨 Stampa</button><button onclick="document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()" data-i18n="fullscreen">⛶ Schermo intero</button></div>
 <main>
-  <h1>🎤 Karaoke &amp; Giochi 🧩</h1>
-  <p>Inquadra il QR per prenotare il tuo brano o inviare le soluzioni</p>
+  <h1 data-i18n="title">🎤 Karaoke &amp; Giochi 🧩</h1>
+  <p data-i18n="invite">Inquadra il QR per prenotare il tuo brano o inviare le soluzioni</p>
   <div id="qr"></div>
   <div class="url" id="url"></div>
-  <div class="wifi">Collegati prima al Wi‑Fi del locale</div>
+  <div class="wifi" data-i18n="wifi">Collegati prima al Wi‑Fi del locale</div>
 </main>
 <script src="/qrcode.js"></script>
 <script>
+// ---------- lingua automatica in base al browser (italiano -> it, tutto il resto -> en)
+var LANG = String(navigator.language || navigator.userLanguage || 'en').toLowerCase().indexOf('it') === 0 ? 'it' : 'en';
+document.documentElement.lang = LANG;
+var D = {
+  it: {
+    print: '🖨 Stampa', fullscreen: '⛶ Schermo intero',
+    title: '🎤 Karaoke & Giochi 🧩',
+    invite: 'Inquadra il QR per prenotare il tuo brano o inviare le soluzioni',
+    wifi: 'Collegati prima al Wi‑Fi del locale',
+    mobile: 'Funziona anche con i dati mobili',
+    no_network: 'Nessuna rete trovata: collega il PC al Wi-Fi e riavvia il programma.'
+  },
+  en: {
+    print: '🖨 Print', fullscreen: '⛶ Fullscreen',
+    title: '🎤 Karaoke & Games 🧩',
+    invite: 'Scan the QR to book your song or send your answers',
+    wifi: "Connect to the venue's Wi‑Fi first",
+    mobile: 'Works with mobile data too',
+    no_network: 'No network found: connect the PC to Wi-Fi and restart the program.'
+  }
+};
+var T = function (k) { return (D[LANG] && D[LANG][k] != null) ? D[LANG][k] : D.en[k]; };
+document.querySelectorAll('[data-i18n]').forEach(function (el) { var v = T(el.dataset.i18n); if (v != null) el.textContent = v; });
+
 (async function () {
   const params = new URLSearchParams(location.search);
   let ip = params.get('ip');
@@ -38,12 +62,12 @@
     try {
       const j = await (await fetch('/api/info')).json();
       port = String(j.port);
-      if (j.publicUrl) { url = j.publicUrl; document.querySelector('.wifi').textContent = 'Funziona anche con i dati mobili'; }
+      if (j.publicUrl) { url = j.publicUrl; document.querySelector('.wifi').textContent = T('mobile'); }
       const local = /^(localhost|127\.)/.test(location.hostname);
       ip = !local ? location.hostname : (j.addresses[0] && j.addresses[0].ip);
     } catch (e) {}
   }
-  if (!ip && !url) { document.getElementById('url').textContent = 'Nessuna rete trovata: collega il PC al Wi-Fi e riavvia il programma.'; return; }
+  if (!ip && !url) { document.getElementById('url').textContent = T('no_network'); return; }
   if (!url) url = 'http://' + ip + ':' + port + '/';
   const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
   document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true });
