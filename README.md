@@ -17,6 +17,14 @@ Niente app da installare per i clienti, niente database, niente costi.
 
 ---
 
+## 📸 Screenshot
+
+| Lato cliente (smartphone) | Dashboard gestore |
+|---|---|
+| ![Pagina cliente](screenshot-cliente.png) | ![Dashboard gestore](screenshot-dashboard.png) |
+
+---
+
 ## ✨ Funzioni
 
 ### Lato cliente (smartphone)
