@@ -19,9 +19,17 @@ Niente app da installare per i clienti, niente database, niente costi.
 
 ## 📸 Screenshot
 
-| Lato cliente (smartphone) | Dashboard gestore |
+**Lato cliente (smartphone)**
+
+| Prenotazione | "Tocca a te!" | Vittoria al gioco |
+|---|---|---|
+| ![Prenotazione](shot-guest-booking.png) | ![Tocca a te](shot-guest-yourturn.png) | ![Complimenti](shot-guest-win.png) |
+
+**Dashboard gestore (PC)**
+
+| Coda karaoke | Giochi |
 |---|---|
-| ![Pagina cliente](screenshot-cliente.png) | ![Dashboard gestore](screenshot-dashboard.png) |
+| ![Coda karaoke](shot-host-karaoke.png) | ![Giochi](shot-host-games.png) |
 
 ---
 
