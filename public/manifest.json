@@ -1,0 +1,12 @@
+{
+  "name": "Synergy Tool Karaoke & Quiz",
+  "short_name": "Karaoke",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1a1030",
+  "theme_color": "#1a1030",
+  "icons": [
+    { "src": "/icon.png", "sizes": "256x256", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

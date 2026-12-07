@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f0b1a">
 <title>Synergy Tool Karaoke</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Karaoke">
 <link rel="stylesheet" href="/style.css">
 <style>
   .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px calc(110px + env(safe-area-inset-bottom)); }
@@ -272,6 +277,7 @@
     try {
       const j = await post('/api/karaoke', { name, song, artist });
       myK.push(j.item); pending.add(j.item.id); store.set('myKaraoke', myK); rememberName(name);
+      ensurePush(true);
       $('kSong').value = ''; $('kArtist').value = '';
       msg($('kMsg'), 'ok', t('ok_karaoke'));
       renderK();
@@ -324,6 +330,7 @@
       const j = await post('/api/games', { name, answer });
       pending.add(j.item.id);
       myG.push({ id: j.item.id, answer: j.item.answer, ts: j.item.ts }); store.set('myGames', myG); rememberName(name);
+      ensurePush(true);
       $('gAnswer').value = '';
       msg($('gMsg'), 'ok', t('ok_answer_a') + time(j.item.ts) + t('ok_answer_b'));
       renderG();
@@ -465,6 +472,32 @@
   }
   $('callOk').addEventListener('click', () => hideAlert(true));
 
+  // ---------- notifiche push (facoltative): avviso anche a schermo spento. Solo online (https);
+  // in locale (http) i browser le disattivano, quindi tutto resta come prima.
+  let PUSH_VAPID = '';
+  function urlB64ToU8(b) {
+    const pad = '='.repeat((4 - b.length % 4) % 4);
+    const s = (b + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(s); const a = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i);
+    return a;
+  }
+  async function ensurePush(canPrompt) {
+    try {
+      if (!PUSH_VAPID) return;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+      let perm = Notification.permission;
+      if (perm === 'denied') return;
+      if (perm === 'default') { if (!canPrompt) return; perm = await Notification.requestPermission(); if (perm !== 'granted') return; }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToU8(PUSH_VAPID) });
+      const ids = [...myK.map((k) => k.id), ...myG.map((g) => g.id)];
+      await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub, ids, lang: LANG }) });
+    } catch (e) { /* push non disponibile: l'app resta com'è */ }
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
   // ---------- tempo reale (con riserva: se la diretta si blocca, controlla comunque ogni 3 secondi)
   let es, lastRaw = '', lastMsgAt = 0;
   function receive(raw) {
@@ -489,7 +522,11 @@
   }
   connect();
   setInterval(poll, 3000);
-  fetch('/api/info').then((r) => r.json()).then((j) => { if (j.donateUrl) { $('donate').href = j.donateUrl; $('donate').hidden = false; } }).catch(() => {});
+  fetch('/api/info').then((r) => r.json()).then((j) => {
+    if (j.donateUrl) { $('donate').href = j.donateUrl; $('donate').hidden = false; }
+    PUSH_VAPID = j.vapidPublicKey || '';
+    if (PUSH_VAPID && 'Notification' in window && Notification.permission === 'granted') ensurePush(false);
+  }).catch(() => {});
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { poll(); if (!es || es.readyState === 2) connect(); }
   });

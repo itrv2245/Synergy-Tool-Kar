@@ -154,3 +154,25 @@ Vedi [CHANGELOG.md](CHANGELOG.md).
 Software gratuito e open source, rilasciato con licenza [MIT](LICENSE).
 
 Creato da **Renato** · Synergy Tool
+
+---
+
+## 🔔 Notifiche push (avviso a schermo spento) — solo online
+
+Dalla **v1.50** l'app può avvisare il cliente **anche a schermo spento/bloccato** (telefono in stand-by, non spento del tutto), tramite le notifiche push del browser. Toccando la notifica si apre la pagina a tutto schermo.
+
+**Requisiti e limiti (importanti):**
+- Funziona **solo sulla versione online (HTTPS)**, es. su Render. In locale (http) i browser disattivano le notifiche push, quindi lì resta il comportamento classico (pagina aperta).
+- **Android:** funziona bene (notifica + vibrazione). Il cliente deve dare una volta il permesso "Consenti notifiche".
+- **iPhone:** funziona **solo** se il cliente **aggiunge la pagina alla schermata Home** (Condividi → "Aggiungi a Home"), requisito di Apple (iOS 16.4+).
+- Se le chiavi VAPID non sono impostate, la push resta **disattivata** e l'app funziona esattamente come prima.
+
+**Attivazione (su Render):** imposta queste variabili d'ambiente:
+
+| Variabile | Descrizione |
+|---|---|
+| `VAPID_PUBLIC` | chiave pubblica VAPID |
+| `VAPID_PRIVATE` | chiave privata VAPID |
+| `VAPID_SUBJECT` | facoltativo, es. `mailto:info@synergytool.it` |
+
+Le chiavi si generano una volta con: `node -e "console.log(require('web-push').generateVAPIDKeys())"`.

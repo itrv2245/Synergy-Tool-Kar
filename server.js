@@ -9,7 +9,7 @@ const os = require('os');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
-const VERSION = '1.10';
+const VERSION = '1.50';
 // Link per le donazioni allo sviluppatore (PayPal.me, Ko-fi, Buy Me a Coffee...). Vuoto = pulsante nascosto.
 const DONATE_URL = String(process.env.DONATE_URL || 'https://paypal.me/RenatoSynergyTool').trim();
 const DEFAULT_PIN = '1234';
@@ -20,6 +20,48 @@ const THROTTLE_G = process.env.NO_THROTTLE ? 0 : 2000; // anti-spam giochi (ms)
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 const ONLINE = !!PUBLIC_URL;
 const PUBLIC_DIR = path.join(__dirname, 'public');
+
+// ---------------------------------------------------------------- notifiche push (OPZIONALE)
+// Si attiva SOLO se la libreria 'web-push' è installata e ci sono le chiavi VAPID
+// (variabili d'ambiente, tipicamente online su Render). Se manca qualcosa, resta
+// disattivata e l'app funziona esattamente come prima.
+let webpush = null;
+try { webpush = require('web-push'); } catch (e) { /* libreria assente: push disattivata */ }
+const VAPID_PUBLIC = String(process.env.VAPID_PUBLIC || '').trim();
+const VAPID_PRIVATE = String(process.env.VAPID_PRIVATE || '').trim();
+const VAPID_SUBJECT = String(process.env.VAPID_SUBJECT || 'mailto:info@synergytool.it').trim();
+let PUSH_ON = !!(webpush && VAPID_PUBLIC && VAPID_PRIVATE);
+if (PUSH_ON) {
+  try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE); }
+  catch (e) { console.error('Chiavi VAPID non valide, push disattivata:', e.message); PUSH_ON = false; }
+}
+const pushSubs = new Map(); // endpoint -> { sub, lang }
+const idSubs = new Map();   // id prenotazione/gioco -> Set(endpoint)
+function linkIds(endpoint, ids) {
+  if (!Array.isArray(ids)) return;
+  for (const id of ids) {
+    if (typeof id !== 'string') continue;
+    if (!idSubs.has(id)) idSubs.set(id, new Set());
+    idSubs.get(id).add(endpoint);
+  }
+}
+function sendPushToId(id, build) {
+  if (!PUSH_ON) return;
+  const eps = idSubs.get(id);
+  if (!eps || !eps.size) return;
+  for (const ep of [...eps]) {
+    const rec = pushSubs.get(ep);
+    if (!rec) { eps.delete(ep); continue; }
+    // Blindato: una subscription non valida non deve MAI interrompere l'azione del gestore
+    try {
+      const payload = JSON.stringify(build(rec.lang));
+      Promise.resolve(webpush.sendNotification(rec.sub, payload)).catch((err) => {
+        const sc = err && err.statusCode;
+        if (sc === 404 || sc === 410) { pushSubs.delete(ep); eps.delete(ep); } // iscrizione scaduta
+      });
+    } catch (e) { /* iscrizione non valida: ignora, l'app continua normale */ }
+  }
+}
 
 // ---------------------------------------------------------------- stato in memoria
 const state = {
@@ -183,7 +225,7 @@ function serveStatic(res, pathname) {
 }
 
 function info() {
-  return { version: VERSION, defaultPin: ADMIN_PIN === DEFAULT_PIN, donateUrl: /^https:\/\//.test(DONATE_URL) ? DONATE_URL : '', port: PORT, publicUrl: PUBLIC_URL ? PUBLIC_URL + '/' : '', addresses: ONLINE ? [] : lanAddresses() };
+  return { version: VERSION, defaultPin: ADMIN_PIN === DEFAULT_PIN, donateUrl: /^https:\/\//.test(DONATE_URL) ? DONATE_URL : '', port: PORT, publicUrl: PUBLIC_URL ? PUBLIC_URL + '/' : '', addresses: ONLINE ? [] : lanAddresses(), vapidPublicKey: PUSH_ON ? VAPID_PUBLIC : '' };
 }
 
 // ---------------------------------------------------------------- API
@@ -226,6 +268,19 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, item });
   }
 
+  // registrazione per le notifiche push (facoltativa)
+  if (m === 'POST' && p === '/api/subscribe') {
+    if (!PUSH_ON) return sendJson(res, 200, { ok: false, push: false });
+    const b = await readBody(req);
+    const sub = b && b.subscription;
+    if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint) return sendJson(res, 400, { error: 'subscription mancante' });
+    if (pushSubs.size > 5000 && !pushSubs.has(sub.endpoint)) return sendJson(res, 503, { error: 'Troppe iscrizioni' });
+    const lang = b.lang === 'en' ? 'en' : 'it';
+    pushSubs.set(sub.endpoint, { sub, lang });
+    linkIds(sub.endpoint, b.ids);
+    return sendJson(res, 200, { ok: true, push: true });
+  }
+
   // --- admin
   if (!p.startsWith('/api/admin/')) return sendJson(res, 404, { error: 'Non trovato' });
   if (!isAdmin(req, url)) return sendJson(res, 401, { error: 'PIN errato' });
@@ -249,6 +304,9 @@ async function handleApi(req, res, url) {
       // "Tocca a te!": il telefono del cliente vibra e mostra l'avviso
       if (!item || item.status !== 'waiting') break;
       item.calledAt = Date.now();
+      sendPushToId(item.id, (lang) => lang === 'en'
+        ? { title: '🎤 Your turn!', body: 'Go to the host — you\'re up!', tag: 'call-' + item.id, url: '/' }
+        : { title: '🎤 Tocca a te!', body: 'Vai dal gestore, tocca a te!', tag: 'call-' + item.id, url: '/' });
       break;
     case '/api/admin/karaoke/uncall':
       if (!item) break;
@@ -298,6 +356,9 @@ async function handleApi(req, res, url) {
       const g = state.games.find((x) => x.id === b.id);
       if (!g) break;
       g.wonAt = b.won === false ? null : Date.now();
+      if (g.wonAt) sendPushToId(g.id, (lang) => lang === 'en'
+        ? { title: '🏆 Congrats!', body: 'You guessed it! See the host', tag: 'win-' + g.id, url: '/' }
+        : { title: '🏆 Complimenti!', body: 'Hai indovinato! Passa dal gestore', tag: 'win-' + g.id, url: '/' });
       break;
     }
     case '/api/admin/games/delete':
