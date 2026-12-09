@@ -259,6 +259,10 @@
   function msg(el, cls, text) { el.innerHTML = ''; if (!text) return; const d = document.createElement('div'); d.className = 'notice ' + cls; d.textContent = text; el.appendChild(d); }
   function time(ts) { return new Date(ts).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); }
 
+  // Codice "serata" preso dal QR (es. ?e=AB7K). Serve a tenere separate le serate:
+  // il server accetta la prenotazione solo se combacia con la serata attiva.
+  const EV = (new URLSearchParams(location.search).get('e') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+
   async function post(url, data) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     let j = {}; try { j = await r.json(); } catch (e) {}
@@ -275,7 +279,7 @@
     $('kBtn').disabled = true;
     unlockAudio();
     try {
-      const j = await post('/api/karaoke', { name, song, artist });
+      const j = await post('/api/karaoke', { name, song, artist, e: EV });
       myK.push(j.item); pending.add(j.item.id); store.set('myKaraoke', myK); rememberName(name);
       ensurePush(true);
       $('kSong').value = ''; $('kArtist').value = '';
@@ -327,7 +331,7 @@
     $('gBtn').disabled = true;
     unlockAudio();
     try {
-      const j = await post('/api/games', { name, answer });
+      const j = await post('/api/games', { name, answer, e: EV });
       pending.add(j.item.id);
       myG.push({ id: j.item.id, answer: j.item.answer, ts: j.item.ts }); store.set('myGames', myG); rememberName(name);
       ensurePush(true);

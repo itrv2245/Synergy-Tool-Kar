@@ -9,7 +9,7 @@ const os = require('os');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
-const VERSION = '1.50';
+const VERSION = '1.60';
 // Link per le donazioni allo sviluppatore (PayPal.me, Ko-fi, Buy Me a Coffee...). Vuoto = pulsante nascosto.
 const DONATE_URL = String(process.env.DONATE_URL || 'https://paypal.me/RenatoSynergyTool').trim();
 const DEFAULT_PIN = '1234';
@@ -70,9 +70,30 @@ const state = {
   karaokeOpen: true,
   gamesOpen: true,
   gameTitle: '',
+  // "Serata": ogni festa è a sé. Se event.code è vuoto, nessuna serata attiva e l'app
+  // funziona come prima (compatibile). Con una serata attiva, le prenotazioni vengono
+  // accettate SOLO se arrivano dal QR della serata (?e=codice) e la serata è aperta.
+  event: { code: '', open: false, name: '', since: 0 },
 };
 let seq = 0;
 const newId = () => (++seq).toString(36) + crypto.randomBytes(3).toString('hex');
+
+// Codice serata leggibile (niente caratteri ambigui come O/0, I/1)
+function newEventCode() {
+  const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  const buf = crypto.randomBytes(5);
+  for (let i = 0; i < 5; i++) s += AB[buf[i] % AB.length];
+  return s;
+}
+function cleanCode(v) { return (typeof v === 'string' ? v : '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); }
+// Ritorna un messaggio d'errore se la serata attiva non consente questa prenotazione, altrimenti null.
+function eventGateError(b) {
+  if (!state.event.code) return null; // nessuna serata attiva: comportamento classico
+  if (!state.event.open) return 'La serata è chiusa: le prenotazioni non sono più accettate.';
+  if (cleanCode(b.e) !== state.event.code) return 'QR non valido per questa serata. Inquadra il QR aggiornato mostrato dal gestore.';
+  return null;
+}
 
 // ---------------------------------------------------------------- utilità
 function lanAddresses() {
@@ -149,6 +170,7 @@ function adminSnapshot() {
     karaokeOpen: state.karaokeOpen,
     gamesOpen: state.gamesOpen,
     gameTitle: state.gameTitle,
+    event: { code: state.event.code, open: state.event.open, name: state.event.name, since: state.event.since },
     version: VERSION,
   };
 }
@@ -243,6 +265,8 @@ async function handleApi(req, res, url) {
     const name = clean(b.name, 40);
     const song = clean(b.song, 80);
     const artist = clean(b.artist, 60);
+    const gErr = eventGateError(b);
+    if (gErr) return sendJson(res, 403, { error: gErr });
     if (!state.karaokeOpen) return sendJson(res, 403, { error: 'Le prenotazioni karaoke sono chiuse in questo momento.' });
     if (!name || !song) return sendJson(res, 400, { error: 'Nome e titolo del brano sono obbligatori.' });
     if (tooFast(req, 'k', THROTTLE_K)) return sendJson(res, 429, { error: 'Aspetta qualche secondo prima di inviare di nuovo.' });
@@ -258,6 +282,8 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const name = clean(b.name, 40);
     const answer = clean(b.answer, 200);
+    const gErr = eventGateError(b);
+    if (gErr) return sendJson(res, 403, { error: gErr });
     if (!state.gamesOpen) return sendJson(res, 403, { error: 'Le risposte sono chiuse in questo momento.' });
     if (!name || !answer) return sendJson(res, 400, { error: 'Nome e soluzione sono obbligatori.' });
     if (tooFast(req, 'g', THROTTLE_G)) return sendJson(res, 429, { error: 'Aspetta qualche secondo prima di inviare di nuovo.' });
@@ -373,6 +399,27 @@ async function handleApi(req, res, url) {
       break;
     case '/api/admin/games/title':
       state.gameTitle = clean(b.title, 80);
+      break;
+    case '/api/admin/event/new': {
+      // Apre una nuova serata: nuovo codice/QR e lista pulita. Ogni festa è a sé.
+      let code = cleanCode(b.code);
+      if (code.length < 3) code = newEventCode();
+      state.event = { code, open: true, name: clean(b.name, 40), since: Date.now() };
+      state.karaoke = [];
+      state.games = [];
+      state.gameTitle = '';
+      state.karaokeOpen = true;
+      state.gamesOpen = true;
+      broadcast();
+      return sendJson(res, 200, { ok: true, event: state.event });
+    }
+    case '/api/admin/event/close':
+      // Chiude la serata: il QR/codice non è più valido, nessuna nuova prenotazione.
+      if (state.event.code) state.event.open = false;
+      break;
+    case '/api/admin/event/reopen':
+      // Riapre la serata in corso con lo stesso codice/QR.
+      if (state.event.code) state.event.open = true;
       break;
     default:
       return sendJson(res, 404, { error: 'Non trovato' });

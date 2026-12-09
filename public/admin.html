@@ -136,6 +136,24 @@
 
   <!-- KARAOKE -->
   <div class="notice warn" id="pinWarn" data-i18n-html="pin_warn_html" hidden style="margin:0 0 14px">⚠️ Stai usando il PIN predefinito <b>1234</b>: chiunque lo conosce può entrare. Cambialo in <b>AVVIA-SERATA.bat</b> (sul PC) o nella variabile <b>ADMIN_PIN</b> (online).</div>
+
+  <!-- SERATA: ogni festa è a sé, con il suo QR -->
+  <div class="card serata" id="serataCard" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:14px 16px">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <span style="font-size:22px">🎟️</span>
+      <div style="min-width:0">
+        <div id="serataState" style="font-weight:700">—</div>
+        <div id="serataHint" class="muted" style="font-size:13px"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="button" id="evQr" hidden>▦ <span id="evQrTxt">QR serata</span></button>
+      <button class="btn danger" type="button" id="evClose" hidden>🔒 <span id="evCloseTxt">Chiudi serata</span></button>
+      <button class="btn" type="button" id="evReopen" hidden>🔓 <span id="evReopenTxt">Riapri serata</span></button>
+      <button class="btn primary" type="button" id="evNew">🎟️ <span id="evNewTxt">Nuova serata</span></button>
+    </div>
+  </div>
+
   <section id="view-karaoke">
     <div class="toolbar">
       <label class="switch"><input type="checkbox" id="kOpen"><span class="track"></span><span id="kOpenTxt" data-i18n="k_open_on">Prenotazioni aperte</span></label>
@@ -541,7 +559,70 @@
     }
     seenK = new Set(data.karaoke.map((k) => k.id)); seenG = new Set(data.games.map((g) => g.id));
     firstLoad = false;
+    renderSerata();
   }
+
+  // ---------- serata (ogni festa è a sé)
+  const SER = {
+    it: {
+      none: 'Nessuna serata attiva', none_hint: 'Le prenotazioni sono libere. Premi "Nuova serata" per creare un QR dedicato.',
+      active: 'Serata attiva', open: 'aperta — accetta prenotazioni', closed: 'chiusa — prenotazioni bloccate',
+      hint_open: 'Mostra/stampa il QR di questa serata ai clienti.', hint_closed: 'Il QR non è più valido. Puoi riaprirla o crearne una nuova.',
+      b_new: 'Nuova serata', b_close: 'Chiudi serata', b_reopen: 'Riapri serata', b_qr: 'QR serata',
+      new_q: 'Aprire una nuova serata?', new_t: 'Verrà creato un nuovo codice e un nuovo QR, e la lista attuale verrà svuotata. (Puoi farlo anche giorni prima per stampare il QR.)',
+      new_ok: 'Apri serata', code_lab: 'Codice (facoltativo — vuoto = generato a caso):', code_ph: 'es. 25DIC',
+      close_q: 'Chiudere la serata?', close_t: 'Il QR/codice non sarà più valido: nessuno potrà più prenotare finché non riapri o ne crei una nuova.', close_ok: 'Chiudi serata',
+      t_new: 'Nuova serata aperta', t_closed: 'Serata chiusa', t_reopen: 'Serata riaperta',
+    },
+    en: {
+      none: 'No active event', none_hint: 'Bookings are open to anyone. Press "New event" to create a dedicated QR.',
+      active: 'Event active', open: 'open — accepting bookings', closed: 'closed — bookings blocked',
+      hint_open: 'Show/print this event\'s QR to your guests.', hint_closed: 'The QR is no longer valid. Reopen it or create a new one.',
+      b_new: 'New event', b_close: 'Close event', b_reopen: 'Reopen event', b_qr: 'Event QR',
+      new_q: 'Open a new event?', new_t: 'A new code and QR will be created and the current list will be cleared. (You can also do this days ahead to print the QR.)',
+      new_ok: 'Open event', code_lab: 'Code (optional — empty = random):', code_ph: 'e.g. 25DEC',
+      close_q: 'Close the event?', close_t: 'The QR/code will stop working: nobody can book until you reopen it or create a new one.', close_ok: 'Close event',
+      t_new: 'New event opened', t_closed: 'Event closed', t_reopen: 'Event reopened',
+    },
+  };
+  const TS = (k) => (SER[LANG] && SER[LANG][k] != null) ? SER[LANG][k] : SER.en[k];
+  $('evNewTxt').textContent = TS('b_new'); $('evCloseTxt').textContent = TS('b_close');
+  $('evReopenTxt').textContent = TS('b_reopen'); $('evQrTxt').textContent = TS('b_qr');
+
+  function renderSerata() {
+    const ev = (data && data.event) || { code: '', open: false };
+    if (ev.code) {
+      $('serataState').textContent = TS('active') + ': ' + ev.code + (ev.name ? ' · ' + ev.name : '');
+      $('serataHint').textContent = (ev.open ? TS('open') : TS('closed')) + ' — ' + (ev.open ? TS('hint_open') : TS('hint_closed'));
+      $('evQr').hidden = false;
+      $('evClose').hidden = !ev.open;
+      $('evReopen').hidden = !!ev.open;
+    } else {
+      $('serataState').textContent = TS('none');
+      $('serataHint').textContent = TS('none_hint');
+      $('evQr').hidden = true; $('evClose').hidden = true; $('evReopen').hidden = true;
+    }
+  }
+
+  $('evNew').addEventListener('click', async () => {
+    const box = el('div'); const lab = el('label', '', TS('code_lab')); const inp = el('input');
+    inp.maxLength = 12; inp.placeholder = TS('code_ph');
+    inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cfYes').click(); });
+    box.append(lab, inp);
+    if (await confirmBox(TS('new_q'), TS('new_t'), TS('new_ok'), box)) {
+      try { await api('event/new', { code: inp.value }); toast(TS('t_new')); } catch (e) {}
+    }
+  });
+  $('evClose').addEventListener('click', async () => {
+    if (await confirmBox(TS('close_q'), TS('close_t'), TS('close_ok'))) {
+      try { await api('event/close', {}); toast(TS('t_closed')); } catch (e) {}
+    }
+  });
+  $('evReopen').addEventListener('click', async () => {
+    try { await api('event/reopen', {}); toast(TS('t_reopen')); } catch (e) {}
+  });
+  $('evQr').addEventListener('click', () => $('qrBtn').click());
 
   // ---------- pulsanti
   $('kOpen').addEventListener('change', (e) => api('karaoke/open', { open: e.target.checked }).catch(() => {}));
@@ -574,10 +655,16 @@
     if (info.publicUrl) base = info.publicUrl;
     else if (sel) base = 'http://' + sel + ':' + info.port + '/';
     else base = location.origin + '/';
-    const qr = qrcode(0, 'M'); qr.addData(base); qr.make();
+    // Se c'è una serata attiva, il QR porta il suo codice (?e=...): così ogni serata è separata
+    const evCode = (data && data.event && data.event.code) ? data.event.code : '';
+    const url = base + (evCode ? '?e=' + encodeURIComponent(evCode) : '');
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
-    $('qrUrl').textContent = base;
-    $('qrFull').href = '/qr' + (sel ? '?ip=' + encodeURIComponent(sel) : '');
+    $('qrUrl').textContent = url;
+    const params = [];
+    if (evCode) params.push('e=' + encodeURIComponent(evCode));
+    if (sel) params.push('ip=' + encodeURIComponent(sel));
+    $('qrFull').href = '/qr' + (params.length ? '?' + params.join('&') : '');
     store.set('adminIp', sel);
   }
   $('qrBtn').addEventListener('click', async () => {
