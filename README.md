@@ -2,7 +2,7 @@
 
 **Karaoke & Giochi per la tua serata musicale**
 
-![Versione](https://img.shields.io/badge/versione-1.10-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
+![Versione](https://img.shields.io/badge/versione-1.60-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
 
 ### [⬇️ Scarica l'ultima versione](https://github.com/itrv2245/Synergy-Tool-Kar/releases/latest)
 
@@ -57,6 +57,7 @@ Niente app da installare per i clienti, niente database, niente costi.
 - Giochi: risposte in ordine cronologico, ricerca che evidenzia le risposte giuste
 - **🏆 Indovinato** su ogni risposta: festeggia il vincitore sul suo telefono (si può annullare)
 - **Nuovo gioco**: svuota le risposte e assegna un nome al round
+- **🎟️ Serata**: ogni festa è separata, con il suo QR. **Nuova serata** crea un codice/QR dedicato; **Chiudi serata** lo blocca (vedi sotto)
 - QR code integrato, con una pagina pronta da stampare o proiettare
 
 ### Tecnologia
@@ -154,6 +155,20 @@ Vedi [CHANGELOG.md](CHANGELOG.md).
 Software gratuito e open source, rilasciato con licenza [MIT](LICENSE).
 
 Creato da **Renato** · Synergy Tool
+
+---
+
+## 🎟️ Serate (ogni festa è separata)
+
+Dalla **v1.60** ogni festa può avere il suo **QR dedicato**, così le prenotazioni di una serata non si mescolano con quelle di un'altra e i link vecchi smettono di funzionare.
+
+Nel pannello **🎟️ Serata** della dashboard:
+- **🎟️ Nuova serata** — crea un **codice e un QR nuovi** e azzera la lista. Puoi scegliere un codice tuo (es. `25DIC`) o lasciarlo generare a caso, e puoi aprirla anche **giorni prima** per stampare il QR.
+- **🔒 Chiudi serata** — blocca il codice/QR: nessuno può più prenotare (**🔓 Riapri** per riaprirla).
+
+Le prenotazioni (karaoke e giochi) vengono accettate **solo** se arrivano dal QR della serata attiva. Se non apri nessuna serata, l'app funziona come prima.
+
+> 💡 I dati stanno in memoria: se il servizio si riavvia (es. Render che si "addormenta"), la serata attiva si perde. Basta ripremere **Nuova serata** con **lo stesso codice** stampato e il QR torna valido — per questo conviene usare un codice tuo e memorabile quando la prepari in anticipo.
 
 ---
 
