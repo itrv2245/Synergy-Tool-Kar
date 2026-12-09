@@ -2,7 +2,7 @@
 
 **Karaoke & Giochi per la tua serata musicale**
 
-![Versione](https://img.shields.io/badge/versione-1.60-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
+![Versione](https://img.shields.io/badge/versione-1.70-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
 
 ### [⬇️ Scarica l'ultima versione](https://github.com/itrv2245/Synergy-Tool-Kar/releases/latest)
 
@@ -165,6 +165,8 @@ Dalla **v1.60** ogni festa può avere il suo **QR dedicato**, così le prenotazi
 Nel pannello **🎟️ Serata** della dashboard:
 - **🎟️ Nuova serata** — crea un **codice e un QR nuovi** e azzera la lista. Puoi scegliere un codice tuo (es. `25DIC`) o lasciarlo generare a caso, e puoi aprirla anche **giorni prima** per stampare il QR.
 - **🔒 Chiudi serata** — blocca il codice/QR: nessuno può più prenotare (**🔓 Riapri** per riaprirla).
+
+Quando apri una serata scegli anche **cosa è attivo**: **🎤🧩 Karaoke + Giochi**, **🎤 Solo Karaoke** oppure **🧩 Solo Giochi**. Il cliente vede solo le schede abilitate.
 
 Le prenotazioni (karaoke e giochi) vengono accettate **solo** se arrivano dal QR della serata attiva. Se non apri nessuna serata, l'app funziona come prima.
 

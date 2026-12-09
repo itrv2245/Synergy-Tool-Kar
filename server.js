@@ -9,7 +9,7 @@ const os = require('os');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
-const VERSION = '1.60';
+const VERSION = '1.70';
 // Link per le donazioni allo sviluppatore (PayPal.me, Ko-fi, Buy Me a Coffee...). Vuoto = pulsante nascosto.
 const DONATE_URL = String(process.env.DONATE_URL || 'https://paypal.me/RenatoSynergyTool').trim();
 const DEFAULT_PIN = '1234';
@@ -73,8 +73,10 @@ const state = {
   // "Serata": ogni festa è a sé. Se event.code è vuoto, nessuna serata attiva e l'app
   // funziona come prima (compatibile). Con una serata attiva, le prenotazioni vengono
   // accettate SOLO se arrivano dal QR della serata (?e=codice) e la serata è aperta.
-  event: { code: '', open: false, name: '', since: 0 },
+  // mode: 'both' (karaoke+giochi), 'karaoke' (solo karaoke), 'games' (solo giochi).
+  event: { code: '', open: false, name: '', since: 0, mode: 'both' },
 };
+function cleanMode(v) { return (v === 'karaoke' || v === 'games') ? v : 'both'; }
 let seq = 0;
 const newId = () => (++seq).toString(36) + crypto.randomBytes(3).toString('hex');
 
@@ -88,10 +90,13 @@ function newEventCode() {
 }
 function cleanCode(v) { return (typeof v === 'string' ? v : '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); }
 // Ritorna un messaggio d'errore se la serata attiva non consente questa prenotazione, altrimenti null.
-function eventGateError(b) {
+// kind = 'karaoke' | 'games'
+function eventGateError(b, kind) {
   if (!state.event.code) return null; // nessuna serata attiva: comportamento classico
   if (!state.event.open) return 'La serata è chiusa: le prenotazioni non sono più accettate.';
   if (cleanCode(b.e) !== state.event.code) return 'QR non valido per questa serata. Inquadra il QR aggiornato mostrato dal gestore.';
+  if (kind === 'karaoke' && state.event.mode === 'games') return 'Questa serata è dedicata solo ai giochi: il karaoke non è attivo.';
+  if (kind === 'games' && state.event.mode === 'karaoke') return 'Questa serata è dedicata solo al karaoke: i giochi non sono attivi.';
   return null;
 }
 
@@ -170,7 +175,7 @@ function adminSnapshot() {
     karaokeOpen: state.karaokeOpen,
     gamesOpen: state.gamesOpen,
     gameTitle: state.gameTitle,
-    event: { code: state.event.code, open: state.event.open, name: state.event.name, since: state.event.since },
+    event: { code: state.event.code, open: state.event.open, name: state.event.name, since: state.event.since, mode: state.event.mode },
     version: VERSION,
   };
 }
@@ -182,6 +187,8 @@ function publicSnapshot() {
     karaokeOpen: state.karaokeOpen,
     gamesOpen: state.gamesOpen,
     gameTitle: state.gameTitle,
+    // quali schede sono attive per questa serata (il cliente mostra solo quelle)
+    eventMode: state.event.code ? state.event.mode : 'both',
     queue: sorted.filter((k) => k.status === 'waiting').map((k) => k.id),
     done: sorted.filter((k) => k.status === 'done').map((k) => k.id),
     skipped: sorted.filter((k) => k.status === 'skipped').map((k) => k.id),
@@ -265,7 +272,7 @@ async function handleApi(req, res, url) {
     const name = clean(b.name, 40);
     const song = clean(b.song, 80);
     const artist = clean(b.artist, 60);
-    const gErr = eventGateError(b);
+    const gErr = eventGateError(b, 'karaoke');
     if (gErr) return sendJson(res, 403, { error: gErr });
     if (!state.karaokeOpen) return sendJson(res, 403, { error: 'Le prenotazioni karaoke sono chiuse in questo momento.' });
     if (!name || !song) return sendJson(res, 400, { error: 'Nome e titolo del brano sono obbligatori.' });
@@ -282,7 +289,7 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const name = clean(b.name, 40);
     const answer = clean(b.answer, 200);
-    const gErr = eventGateError(b);
+    const gErr = eventGateError(b, 'games');
     if (gErr) return sendJson(res, 403, { error: gErr });
     if (!state.gamesOpen) return sendJson(res, 403, { error: 'Le risposte sono chiuse in questo momento.' });
     if (!name || !answer) return sendJson(res, 400, { error: 'Nome e soluzione sono obbligatori.' });
@@ -331,8 +338,8 @@ async function handleApi(req, res, url) {
       if (!item || item.status !== 'waiting') break;
       item.calledAt = Date.now();
       sendPushToId(item.id, (lang) => lang === 'en'
-        ? { title: '🎤 Your turn!', body: 'Go to the host — you\'re up!', tag: 'call-' + item.id, url: '/' }
-        : { title: '🎤 Tocca a te!', body: 'Vai dal gestore, tocca a te!', tag: 'call-' + item.id, url: '/' });
+        ? { title: '🎤 Your turn to sing!', body: (item.song ? '🎵 ' + item.song + ' — ' : '') + 'go to the host now!', tag: 'call-' + item.id, url: '/' }
+        : { title: '🎤 Tocca a te, canta!', body: (item.song ? '🎵 ' + item.song + ' — ' : '') + 'vai dal gestore, tocca a te!', tag: 'call-' + item.id, url: '/' });
       break;
     case '/api/admin/karaoke/uncall':
       if (!item) break;
@@ -404,7 +411,7 @@ async function handleApi(req, res, url) {
       // Apre una nuova serata: nuovo codice/QR e lista pulita. Ogni festa è a sé.
       let code = cleanCode(b.code);
       if (code.length < 3) code = newEventCode();
-      state.event = { code, open: true, name: clean(b.name, 40), since: Date.now() };
+      state.event = { code, open: true, name: clean(b.name, 40), since: Date.now(), mode: cleanMode(b.mode) };
       state.karaoke = [];
       state.games = [];
       state.gameTitle = '';

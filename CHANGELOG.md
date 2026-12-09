@@ -1,5 +1,10 @@
 # Novità
 
+## v1.70 (dicembre 2026)
+
+- **Scelta delle schede all'avvio della serata.** Quando premi **Nuova serata** scegli cosa è attivo: **🎤🧩 Karaoke + Giochi**, **🎤 Solo Karaoke** oppure **🧩 Solo Giochi**. Il cliente vede solo le schede abilitate e il server rifiuta gli invii del tipo disattivato.
+- **Notifica di chiamata più chiara.** La notifica "Tocca a te!" ora riporta anche il titolo del brano e resta in evidenza finché non viene toccata (toccandola si apre la schermata intera). Nota: per limite dei browser, una web app non può forzare la propria schermata sopra un'altra app aperta — la notifica di sistema è il modo corretto per avvisare in quel caso.
+
 ## v1.60 (dicembre 2026)
 
 Novità: **gestione "Serata"** — ogni festa è separata, con il suo QR dedicato.

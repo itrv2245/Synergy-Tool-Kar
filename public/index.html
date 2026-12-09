@@ -251,6 +251,21 @@
   document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   showTab(location.hash === '#games' ? 'games' : 'karaoke');
 
+  // Modalità serata: mostra solo le schede attive (both | karaoke | games)
+  let lastMode = null;
+  function applyMode(mode) {
+    if (mode === lastMode) return;
+    lastMode = mode;
+    const kOn = mode !== 'games', gOn = mode !== 'karaoke';
+    const kBtn = document.querySelector('nav.tabs button[data-tab="karaoke"]');
+    const gBtn = document.querySelector('nav.tabs button[data-tab="games"]');
+    if (kBtn) kBtn.hidden = !kOn;
+    if (gBtn) gBtn.hidden = !gOn;
+    document.querySelector('nav.tabs').hidden = !(kOn && gOn); // una sola scheda: barra inutile
+    if (!kOn) showTab('games');
+    else if (!gOn) showTab('karaoke');
+  }
+
   // ---------- nome ricordato
   const savedName = store.get('name', '');
   $('kName').value = savedName; $('gName').value = savedName;
@@ -366,6 +381,7 @@
   }
 
   function applyPublic() {
+    applyMode(pub.eventMode || 'both');
     $('kClosed').hidden = pub.karaokeOpen; $('kBtn').disabled = !pub.karaokeOpen;
     $('gClosed').hidden = pub.gamesOpen; $('gBtn').disabled = !pub.gamesOpen;
     $('gTitleBox').hidden = !pub.gameTitle; $('gTitle').textContent = pub.gameTitle ? '🧩 ' + pub.gameTitle : '';
