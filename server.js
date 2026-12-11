@@ -1,5 +1,6 @@
 // Synergy Tool Karaoke - prenotazioni karaoke e giochi in tempo reale
-// Server locale senza dipendenze: i dati restano solo in memoria (si azzerano alla chiusura).
+// Dalla v1.80 le serate vengono salvate su file (dati-serate.json): riaprendo lo stesso codice
+// si riprende la stessa serata, con la stessa lista e lo stesso QR.
 'use strict';
 
 const http = require('http');
@@ -9,7 +10,10 @@ const os = require('os');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
-const VERSION = '1.70';
+const VERSION = '1.80';
+// Identificativo di questo avvio del server: serve alla dashboard per capire se il server
+// è stato riavviato (es. Render addormentato) e proporre il ripristino dei dati.
+const BOOT = crypto.randomBytes(6).toString('hex');
 // Link per le donazioni allo sviluppatore (PayPal.me, Ko-fi, Buy Me a Coffee...). Vuoto = pulsante nascosto.
 const DONATE_URL = String(process.env.DONATE_URL || 'https://paypal.me/RenatoSynergyTool').trim();
 const DEFAULT_PIN = '1234';
@@ -20,6 +24,8 @@ const THROTTLE_G = process.env.NO_THROTTLE ? 0 : 2000; // anti-spam giochi (ms)
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 const ONLINE = !!PUBLIC_URL;
 const PUBLIC_DIR = path.join(__dirname, 'public');
+// File dove vengono salvate le serate (sul PC resta anche dopo la chiusura del programma)
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'dati-serate.json');
 
 // ---------------------------------------------------------------- notifiche push (OPZIONALE)
 // Si attiva SOLO se la libreria 'web-push' è installata e ci sono le chiavi VAPID
@@ -75,7 +81,71 @@ const state = {
   // accettate SOLO se arrivano dal QR della serata (?e=codice) e la serata è aperta.
   // mode: 'both' (karaoke+giochi), 'karaoke' (solo karaoke), 'games' (solo giochi).
   event: { code: '', open: false, name: '', since: 0, mode: 'both' },
+  sung: 0,            // contatore canzoni cantate nella serata
+  restored: [],       // avvii (BOOT) già ripristinati dalla dashboard: evita doppi conteggi
 };
+
+// ---------------------------------------------------------------- archivio serate
+// Ogni serata è identificata dal suo codice (la "password" del QR). Le serate non attive
+// restano qui: riaprendo lo stesso codice si riprende la stessa lista.
+const sessions = new Map(); // codice -> serata salvata
+const MAX_SESSIONS = 50;
+function currentSession() {
+  return {
+    event: Object.assign({}, state.event), karaoke: state.karaoke, games: state.games,
+    gameTitle: state.gameTitle, karaokeOpen: state.karaokeOpen, gamesOpen: state.gamesOpen,
+    sung: state.sung, restored: state.restored,
+  };
+}
+function applySession(s) {
+  state.event = Object.assign({ code: '', open: false, name: '', since: 0, mode: 'both' }, s.event || {});
+  state.karaoke = Array.isArray(s.karaoke) ? s.karaoke : [];
+  state.games = Array.isArray(s.games) ? s.games : [];
+  state.gameTitle = typeof s.gameTitle === 'string' ? s.gameTitle : '';
+  state.karaokeOpen = s.karaokeOpen !== false;
+  state.gamesOpen = s.gamesOpen !== false;
+  state.sung = Number.isFinite(s.sung) && s.sung > 0 ? Math.floor(s.sung) : 0;
+  state.restored = Array.isArray(s.restored) ? s.restored.slice(-20) : [];
+}
+function stashCurrent() {
+  if (!state.event.code) return;
+  sessions.set(state.event.code, currentSession());
+  if (sessions.size > MAX_SESSIONS) {
+    const oldest = [...sessions.entries()].sort((a, b) => (a[1].event.since || 0) - (b[1].event.since || 0))[0];
+    if (oldest) sessions.delete(oldest[0]);
+  }
+}
+
+// ---------------------------------------------------------------- salvataggio su file
+let saveTimer = null, saveWarned = false;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 500);
+}
+function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  const all = new Map(sessions);
+  if (state.event.code) all.set(state.event.code, currentSession());
+  const out = { version: VERSION, savedAt: Date.now(), active: state.event.code ? state.event.code : null,
+    noEvent: state.event.code ? null : currentSession(), sessions: [...all.values()] };
+  const tmp = DATA_FILE + '.tmp';
+  fs.writeFile(tmp, JSON.stringify(out), (err) => {
+    if (err) { if (!saveWarned) { saveWarned = true; console.error('Impossibile salvare le serate:', err.message); } return; }
+    fs.rename(tmp, DATA_FILE, () => {});
+  });
+}
+function loadSaved() {
+  let j;
+  try { j = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { return; }
+  if (!j || !Array.isArray(j.sessions)) return;
+  for (const s of j.sessions) {
+    const code = s && s.event && cleanCode(s.event.code);
+    if (code) { s.event.code = code; sessions.set(code, s); }
+  }
+  if (j.active && sessions.has(j.active)) { applySession(sessions.get(j.active)); sessions.delete(j.active); }
+  else if (j.noEvent) applySession(Object.assign({}, j.noEvent, { event: null }));
+  console.log('Serate ripristinate dal file: ' + (sessions.size + (state.event.code ? 1 : 0)));
+}
 function cleanMode(v) { return (v === 'karaoke' || v === 'games') ? v : 'both'; }
 let seq = 0;
 const newId = () => (++seq).toString(36) + crypto.randomBytes(3).toString('hex');
@@ -127,12 +197,13 @@ function sendJson(res, code, data) {
   res.end(body);
 }
 
-function readBody(req) {
+function readBody(req, max) {
+  max = max || 10000;
   return new Promise((resolve) => {
     let data = '';
     req.on('data', (c) => {
       data += c;
-      if (data.length > 10000) { data = ''; req.destroy(); }
+      if (data.length > max) { data = ''; req.destroy(); }
     });
     req.on('end', () => {
       try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); }
@@ -176,6 +247,8 @@ function adminSnapshot() {
     gamesOpen: state.gamesOpen,
     gameTitle: state.gameTitle,
     event: { code: state.event.code, open: state.event.open, name: state.event.name, since: state.event.since, mode: state.event.mode },
+    sung: state.sung,
+    boot: BOOT,
     version: VERSION,
   };
 }
@@ -197,6 +270,7 @@ function publicSnapshot() {
     gameIds: state.games.map((g) => g.id),
     // risposte segnate come "Indovinato" dal gestore: [{id, name, at}]
     winners: state.games.filter((g) => g.wonAt).sort((a, b) => a.wonAt - b.wonAt).map((g) => ({ id: g.id, name: g.name, at: g.wonAt })),
+    sung: state.sung, // canzoni cantate nella serata
     version: VERSION,
   };
 }
@@ -207,6 +281,7 @@ function push(set, data) {
 }
 
 function broadcast() {
+  scheduleSave();
   push(adminClients, adminSnapshot());
   push(publicClients, publicSnapshot());
 }
@@ -325,12 +400,14 @@ async function handleApi(req, res, url) {
   }
   if (m !== 'POST') return sendJson(res, 404, { error: 'Non trovato' });
 
-  const b = await readBody(req);
+  const b = await readBody(req, p === '/api/admin/event/restore' ? 3000000 : 10000);
   const item = b.id ? state.karaoke.find((k) => k.id === b.id) : null;
+  const wasDone = !!(item && item.status === 'done');
 
   switch (p) {
     case '/api/admin/karaoke/done':
       if (!item) break;
+      if (!wasDone) state.sung++;
       item.status = 'done'; item.doneAt = Date.now(); item.calledAt = null;
       break;
     case '/api/admin/karaoke/call':
@@ -355,12 +432,14 @@ async function handleApi(req, res, url) {
       const waiting = state.karaoke.filter((k) => k.status === 'waiting');
       const minOrder = waiting.length ? Math.min(...waiting.map((k) => k.order)) : Date.now();
       item.order = minOrder - 1;
+      if (wasDone) state.sung = Math.max(0, state.sung - 1);
       item.status = 'waiting'; item.doneAt = null; item.calledAt = null;
       break;
     }
     case '/api/admin/karaoke/requeue':
       // annulla "fatto": rimette in coda nella sua posizione originale
       if (!item) break;
+      if (wasDone) state.sung = Math.max(0, state.sung - 1);
       item.status = 'waiting'; item.doneAt = null;
       break;
     case '/api/admin/karaoke/move': {
@@ -375,11 +454,13 @@ async function handleApi(req, res, url) {
       break;
     }
     case '/api/admin/karaoke/delete':
+      // eliminare un "cantato" è una correzione: il contatore scende
+      if (wasDone) state.sung = Math.max(0, state.sung - 1);
       state.karaoke = state.karaoke.filter((k) => k.id !== b.id);
       break;
     case '/api/admin/karaoke/clear':
       if (b.scope === 'done') state.karaoke = state.karaoke.filter((k) => k.status !== 'done');
-      else state.karaoke = [];
+      else { state.karaoke = []; state.sung = 0; }
       break;
     case '/api/admin/karaoke/open':
       state.karaokeOpen = !!b.open;
@@ -408,17 +489,75 @@ async function handleApi(req, res, url) {
       state.gameTitle = clean(b.title, 80);
       break;
     case '/api/admin/event/new': {
-      // Apre una nuova serata: nuovo codice/QR e lista pulita. Ogni festa è a sé.
+      // Apre o RIPRENDE una serata. Il codice è la "password" del QR:
+      //  - stesso codice di una serata già esistente -> la riprende (stessa lista, stesso QR)
+      //  - codice nuovo (o vuoto = casuale)          -> serata nuova
+      //  - fresh = true                              -> stesso codice ma lista svuotata
       let code = cleanCode(b.code);
       if (code.length < 3) code = newEventCode();
-      state.event = { code, open: true, name: clean(b.name, 40), since: Date.now(), mode: cleanMode(b.mode) };
-      state.karaoke = [];
-      state.games = [];
-      state.gameTitle = '';
-      state.karaokeOpen = true;
-      state.gamesOpen = true;
+      const mode = cleanMode(b.mode);
+      const fresh = b.fresh === true;
+      let resumed = false;
+      if (code === state.event.code && !fresh) {
+        resumed = true; // è già la serata attiva: la riapre soltanto
+      } else if (code !== state.event.code && sessions.has(code) && !fresh) {
+        stashCurrent();
+        applySession(sessions.get(code));
+        sessions.delete(code);
+        resumed = true;
+      } else {
+        const adopt = !state.event.code && !fresh; // prenotazioni arrivate senza serata attiva: non buttarle
+        stashCurrent();
+        sessions.delete(code);
+        if (adopt) {
+          state.event = { code, open: true, name: '', since: Date.now(), mode };
+        } else {
+          applySession({ event: { code, open: true, name: '', since: Date.now(), mode } });
+        }
+      }
+      state.event.code = code;
+      state.event.open = true;
+      state.event.mode = mode;
+      if (typeof b.name === 'string' && b.name.trim()) state.event.name = clean(b.name, 40);
+      if (!state.event.since) state.event.since = Date.now();
       broadcast();
-      return sendJson(res, 200, { ok: true, event: state.event });
+      return sendJson(res, 200, { ok: true, event: state.event, resumed });
+    }
+    case '/api/admin/event/restore': {
+      // La dashboard rimanda i dati che aveva salvato nel browser (dopo un riavvio del server).
+      // Unione per id: niente doppioni anche se il ripristino arriva da due dispositivi.
+      if (!state.event.code || cleanCode(b.code) !== state.event.code) return sendJson(res, 409, { error: 'Serata diversa' });
+      const num = (v) => (Number.isFinite(v) ? v : null);
+      const okId = (v) => typeof v === 'string' && /^[a-z0-9]{1,40}$/.test(v);
+      const kIds = new Set(state.karaoke.map((k) => k.id));
+      for (const k of (Array.isArray(b.karaoke) ? b.karaoke : []).slice(0, 1000)) {
+        if (!k || !okId(k.id) || kIds.has(k.id) || state.karaoke.length >= 1000) continue;
+        const name = clean(k.name, 40), song = clean(k.song, 80);
+        if (!name || !song) continue;
+        const status = ['waiting', 'done', 'skipped'].includes(k.status) ? k.status : 'waiting';
+        const ts = num(k.ts) || Date.now();
+        state.karaoke.push({ id: k.id, name, song, artist: clean(k.artist, 60), ts, order: num(k.order) || ts, status, doneAt: status === 'done' ? (num(k.doneAt) || ts) : null, calledAt: null });
+        kIds.add(k.id);
+      }
+      const gIds = new Set(state.games.map((g) => g.id));
+      for (const g of (Array.isArray(b.games) ? b.games : []).slice(0, 2000)) {
+        if (!g || !okId(g.id) || gIds.has(g.id) || state.games.length >= 2000) continue;
+        const name = clean(g.name, 40), answer = clean(g.answer, 200);
+        if (!name || !answer) continue;
+        state.games.push({ id: g.id, name, answer, ts: num(g.ts) || Date.now(), wonAt: num(g.wonAt) });
+        gIds.add(g.id);
+      }
+      state.games.sort((a, c) => a.ts - c.ts);
+      if (!state.gameTitle && typeof b.gameTitle === 'string') state.gameTitle = clean(b.gameTitle, 80);
+      // contatore: somma quello salvato una sola volta per ogni avvio precedente
+      const fromBoot = typeof b.boot === 'string' ? b.boot.slice(0, 20) : '';
+      if (fromBoot && fromBoot !== BOOT && !state.restored.includes(fromBoot)) {
+        const add = Number.isFinite(b.sung) ? Math.max(0, Math.min(100000, Math.floor(b.sung))) : 0;
+        state.sung += add;
+        state.restored.push(fromBoot);
+        if (state.restored.length > 20) state.restored.shift();
+      }
+      break;
     }
     case '/api/admin/event/close':
       // Chiude la serata: il QR/codice non è più valido, nessuna nuova prenotazione.
@@ -436,6 +575,16 @@ async function handleApi(req, res, url) {
 }
 
 // ---------------------------------------------------------------- avvio
+loadSaved();
+// salva anche alla chiusura (Ctrl+C / spegnimento del servizio)
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { try { saveNowSync(); } catch (e) {} process.exit(0); });
+function saveNowSync() {
+  const all = new Map(sessions);
+  if (state.event.code) all.set(state.event.code, currentSession());
+  fs.writeFileSync(DATA_FILE, JSON.stringify({ version: VERSION, savedAt: Date.now(), active: state.event.code || null,
+    noEvent: state.event.code ? null : currentSession(), sessions: [...all.values()] }));
+}
+
 const server = http.createServer((req, res) => {
   let url;
   try { url = new URL(req.url, 'http://localhost'); } catch { res.writeHead(400); return res.end(); }
@@ -477,6 +626,6 @@ server.listen(PORT, '0.0.0.0', () => {
     console.log('\n  ATTENZIONE: nessuna rete trovata. Collega il PC al Wi-Fi del locale e riavvia.');
   }
   console.log('\n  QR code da mostrare/stampare:  http://localhost:' + PORT + '/qr');
-  console.log('\n  Per chiudere: chiudi questa finestra (i dati della serata verranno cancellati).');
+  console.log('\n  Per chiudere: chiudi questa finestra (le serate restano salvate: riapri lo stesso codice per riprenderle).');
   console.log(line + '\n');
 });

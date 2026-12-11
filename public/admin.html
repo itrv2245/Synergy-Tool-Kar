@@ -48,6 +48,8 @@
   .row.called .meta { color: var(--accent); font-weight: 700; }
   .row.skipped { background: var(--warnbg); border-color: rgba(255, 176, 32, .4); }
   .row.skipped .num { color: var(--warn); }
+  .sung-counter { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--okbg); border: 1px solid rgba(47, 210, 127, .35); font-size: 14px; white-space: nowrap; }
+  .sung-counter b { font-size: 18px; color: var(--ok); }
   .row.done { background: var(--okbg); border-color: rgba(47, 210, 127, .35); }
   .row.done .num { color: var(--ok); }
   .row.done .who { color: var(--ok); }
@@ -157,6 +159,7 @@
   <section id="view-karaoke">
     <div class="toolbar">
       <label class="switch"><input type="checkbox" id="kOpen"><span class="track"></span><span id="kOpenTxt" data-i18n="k_open_on">Prenotazioni aperte</span></label>
+      <div class="sung-counter" id="sungBox" title="Canzoni cantate in questa serata">🎤 <span data-i18n="sung_lab">Canzoni cantate:</span> <b id="sungCount">0</b></div>
       <div class="spacer"></div>
       <button class="btn" type="button" id="kClearDone" data-i18n="k_clear_done">🧹 Togli i cantati</button>
       <button class="btn danger" type="button" id="kClearAll" data-i18n="k_clear_all">🗑️ Svuota tutto</button>
@@ -287,7 +290,8 @@
       btn_del_answer_t: 'Elimina risposta', del_answer_q: 'Eliminare la risposta?',
       conn_live: 'in diretta', conn_reconnecting: 'riconnessione…',
       clr_done_q: 'Togliere chi ha già cantato?', clr_done_t: 'Le prenotazioni in coda e gli assenti restano.', clr_done_ok: 'Togli',
-      clr_all_q: 'Svuotare tutto il karaoke?', clr_all_t: 'Verranno cancellate TUTTE le prenotazioni (in coda, assenti e cantati).', clr_all_ok: 'Svuota tutto',
+      sung_lab: 'Canzoni cantate:', sung_title: 'Canzoni cantate in questa serata',
+      clr_all_q: 'Svuotare tutto il karaoke?', clr_all_t: 'Verranno cancellate TUTTE le prenotazioni (in coda, assenti e cantati) e azzerato il contatore delle canzoni cantate.', clr_all_ok: 'Svuota tutto',
       clr_ans_q: 'Svuotare le risposte?', clr_ans_t: 'Verranno cancellate tutte le risposte del gioco.', clr_ans_ok: 'Svuota',
       newgame_lab: 'Nome del nuovo gioco (facoltativo)', newgame_ph: 'Es. Indovina la canzone – round 2',
       newgame_q: 'Iniziare un nuovo gioco?', newgame_t: 'Le risposte attuali verranno cancellate e le risposte saranno riaperte.', newgame_ok: 'Inizia',
@@ -336,7 +340,8 @@
       btn_del_answer_t: 'Delete answer', del_answer_q: 'Delete this answer?',
       conn_live: 'live', conn_reconnecting: 'reconnecting…',
       clr_done_q: 'Remove those who already sang?', clr_done_t: 'Queued bookings and absentees stay.', clr_done_ok: 'Remove',
-      clr_all_q: 'Clear the whole karaoke?', clr_all_t: 'ALL bookings will be deleted (queued, absent and sung).', clr_all_ok: 'Clear all',
+      sung_lab: 'Songs sung:', sung_title: 'Songs sung during this event',
+      clr_all_q: 'Clear the whole karaoke?', clr_all_t: 'ALL bookings will be deleted (queued, absent and sung) and the songs-sung counter reset.', clr_all_ok: 'Clear all',
       clr_ans_q: 'Clear the answers?', clr_ans_t: 'All game answers will be deleted.', clr_ans_ok: 'Clear',
       newgame_lab: 'New game name (optional)', newgame_ph: 'e.g. Guess the song – round 2',
       newgame_q: 'Start a new game?', newgame_t: 'Current answers will be deleted and answering reopened.', newgame_ok: 'Start',
@@ -510,6 +515,8 @@
     skip.forEach((k, i) => ls.appendChild(kRow(k, i, 'skipped')));
     const ld = $('listDone'); ld.innerHTML = ''; $('doneBox').hidden = !done.length;
     done.forEach((k, i) => ld.appendChild(kRow(k, i, 'done')));
+    $('sungCount').textContent = data.sung || 0;
+    $('sungBox').title = T('sung_title');
     $('kOpen').checked = data.karaokeOpen;
     $('kOpenTxt').textContent = data.karaokeOpen ? T('k_open_on') : T('k_open_off');
   }
@@ -560,28 +567,39 @@
     seenK = new Set(data.karaoke.map((k) => k.id)); seenG = new Set(data.games.map((g) => g.id));
     firstLoad = false;
     renderSerata();
+    backupTick();
   }
 
   // ---------- serata (ogni festa è a sé)
   const SER = {
     it: {
-      none: 'Nessuna serata attiva', none_hint: 'Le prenotazioni sono libere. Premi "Nuova serata" per creare un QR dedicato.',
+      none: 'Nessuna serata attiva', none_hint: 'Le prenotazioni sono libere. Premi "Apri / riprendi serata" per creare un QR dedicato o riprendere una serata col suo codice.',
       active: 'Serata attiva', open: 'aperta — accetta prenotazioni', closed: 'chiusa — prenotazioni bloccate',
       hint_open: 'Mostra/stampa il QR di questa serata ai clienti.', hint_closed: 'Il QR non è più valido. Puoi riaprirla o crearne una nuova.',
-      b_new: 'Nuova serata', b_close: 'Chiudi serata', b_reopen: 'Riapri serata', b_qr: 'QR serata',
-      new_q: 'Aprire una nuova serata?', new_t: 'Verrà creato un nuovo codice e un nuovo QR, e la lista attuale verrà svuotata. (Puoi farlo anche giorni prima per stampare il QR.)',
-      new_ok: 'Apri serata', code_lab: 'Codice (facoltativo — vuoto = generato a caso):', code_ph: 'es. 25DIC',
+      b_new: 'Apri / riprendi serata', b_close: 'Chiudi serata', b_reopen: 'Riapri serata', b_qr: 'QR serata',
+      new_q: 'Aprire o riprendere una serata?', new_t: 'Il codice è la "password" della serata e finisce nel QR. Stesso codice = stessa serata, stessa lista e stesso QR (puoi stamparlo anche giorni prima). Codice nuovo = serata nuova.',
+      new_ok: 'Apri serata', code_lab: 'Codice serata (vuoto = generato a caso):', code_ph: 'es. 25DIC',
+      fresh_lab: 'Ricomincia da zero (svuota la lista di questo codice)',
+      t_resumed: 'Serata ripresa: stessa lista e stesso QR',
+      rs_q: 'Ripristinare i dati della serata?', rs_ok: 'Ripristina', rs_no: 'No, lascia così',
+      rs_t: 'Il server è stato riavviato e ha perso parte dei dati. Questo dispositivo ne ha una copia: ',
+      rs_k: ' prenotazioni karaoke', rs_g: ' risposte ai giochi', rs_s: ' canzoni cantate', t_restored: 'Dati della serata ripristinati',
       close_q: 'Chiudere la serata?', close_t: 'Il QR/codice non sarà più valido: nessuno potrà più prenotare finché non riapri o ne crei una nuova.', close_ok: 'Chiudi serata',
       t_new: 'Nuova serata aperta', t_closed: 'Serata chiusa', t_reopen: 'Serata riaperta',
       mode_lab: 'Cosa è attivo in questa serata:', mode_both: '🎤🧩 Karaoke + Giochi', mode_k: '🎤 Solo Karaoke', mode_g: '🧩 Solo Giochi', mode_pre: 'Attivo',
     },
     en: {
-      none: 'No active event', none_hint: 'Bookings are open to anyone. Press "New event" to create a dedicated QR.',
+      none: 'No active event', none_hint: 'Bookings are open to anyone. Press "Open / resume event" to create a dedicated QR or resume an event with its code.',
       active: 'Event active', open: 'open — accepting bookings', closed: 'closed — bookings blocked',
       hint_open: 'Show/print this event\'s QR to your guests.', hint_closed: 'The QR is no longer valid. Reopen it or create a new one.',
-      b_new: 'New event', b_close: 'Close event', b_reopen: 'Reopen event', b_qr: 'Event QR',
-      new_q: 'Open a new event?', new_t: 'A new code and QR will be created and the current list will be cleared. (You can also do this days ahead to print the QR.)',
-      new_ok: 'Open event', code_lab: 'Code (optional — empty = random):', code_ph: 'e.g. 25DEC',
+      b_new: 'Open / resume event', b_close: 'Close event', b_reopen: 'Reopen event', b_qr: 'Event QR',
+      new_q: 'Open or resume an event?', new_t: 'The code is the event "password" and goes into the QR. Same code = same event, same list and same QR (you can print it days ahead). New code = new event.',
+      new_ok: 'Open event', code_lab: 'Event code (empty = random):', code_ph: 'e.g. 25DEC',
+      fresh_lab: 'Start from scratch (clear this code\'s list)',
+      t_resumed: 'Event resumed: same list and same QR',
+      rs_q: 'Restore the event data?', rs_ok: 'Restore', rs_no: 'No, leave it',
+      rs_t: 'The server was restarted and lost some data. This device has a copy: ',
+      rs_k: ' karaoke bookings', rs_g: ' game answers', rs_s: ' songs sung', t_restored: 'Event data restored',
       close_q: 'Close the event?', close_t: 'The QR/code will stop working: nobody can book until you reopen it or create a new one.', close_ok: 'Close event',
       t_new: 'New event opened', t_closed: 'Event closed', t_reopen: 'Event reopened',
       mode_lab: 'What\'s active this event:', mode_both: '🎤🧩 Karaoke + Games', mode_k: '🎤 Karaoke only', mode_g: '🧩 Games only', mode_pre: 'Active',
@@ -606,19 +624,67 @@
     }
   }
 
+  // ---------- copia di sicurezza nel browser del gestore
+  // I servizi gratuiti (Render) cancellano i dati quando si addormentano. La dashboard tiene
+  // una copia della serata e, se il server riparte "vuoto", propone di ripristinarla.
+  let restoreAsked = false;
+  const bkKey = (code) => 'eventBackup_' + code;
+  function dropBackup(code) { try { localStorage.removeItem(bkKey(code)); } catch (e) {} }
+  function saveBackup() {
+    store.set(bkKey(data.event.code), { boot: data.boot, savedAt: Date.now(), karaoke: data.karaoke, games: data.games, gameTitle: data.gameTitle, sung: data.sung || 0 });
+  }
+  async function backupTick() {
+    const code = data && data.event && data.event.code;
+    if (!code || restoreAsked === 'busy') return;
+    store.set('lastEventCode', code);
+    const bk = store.get(bkKey(code), null);
+    if (bk && bk.boot && bk.boot !== data.boot && restoreAsked !== code) {
+      const kIds = new Set(data.karaoke.map((k) => k.id)), gIds = new Set(data.games.map((g) => g.id));
+      const missK = (bk.karaoke || []).filter((k) => !kIds.has(k.id)).length;
+      const missG = (bk.games || []).filter((g) => !gIds.has(g.id)).length;
+      const sung = bk.sung || 0;
+      if (missK || missG || sung) {
+        restoreAsked = 'busy';
+        const parts = [];
+        if (missK) parts.push(missK + TS('rs_k'));
+        if (missG) parts.push(missG + TS('rs_g'));
+        if (sung) parts.push(sung + TS('rs_s'));
+        const ok = await confirmBox(TS('rs_q'), TS('rs_t') + parts.join(', ') + '.', TS('rs_ok'));
+        restoreAsked = code;
+        if (ok) {
+          try { await api('event/restore', Object.assign({ code }, bk)); toast(TS('t_restored')); return; } catch (e) {}
+        }
+      }
+    }
+    restoreAsked = code;
+    saveBackup();
+  }
+
   function modeLabel(m) { return m === 'karaoke' ? TS('mode_k') : m === 'games' ? TS('mode_g') : TS('mode_both'); }
   $('evNew').addEventListener('click', async () => {
     const box = el('div');
     const lab = el('label', '', TS('code_lab')); const inp = el('input');
     inp.maxLength = 12; inp.placeholder = TS('code_ph');
+    const cur = (data && data.event) || {};
+    // proposta: il codice dell'ultima serata usata su questo dispositivo (per riprenderla al volo)
+    inp.value = cur.code || store.get('lastEventCode', '') || '';
     inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
     const mLab = el('label', '', TS('mode_lab')); mLab.style.marginTop = '12px';
     const sel = el('select');
     [['both', TS('mode_both')], ['karaoke', TS('mode_k')], ['games', TS('mode_g')]].forEach(([v, txt]) => { const o = el('option', '', txt); o.value = v; sel.appendChild(o); });
+    if (cur.mode) sel.value = cur.mode;
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cfYes').click(); });
-    box.append(lab, inp, mLab, sel);
+    const fLab = el('label'); fLab.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:400;cursor:pointer';
+    const fresh = el('input'); fresh.type = 'checkbox'; fresh.style.width = 'auto';
+    fLab.append(fresh, document.createTextNode(TS('fresh_lab')));
+    box.append(lab, inp, mLab, sel, fLab);
     if (await confirmBox(TS('new_q'), TS('new_t'), TS('new_ok'), box)) {
-      try { await api('event/new', { code: inp.value, mode: sel.value }); toast(TS('t_new')); } catch (e) {}
+      try {
+        const j = await api('event/new', { code: inp.value, mode: sel.value, fresh: fresh.checked });
+        if (j.event && j.event.code) store.set('lastEventCode', j.event.code);
+        if (fresh.checked && j.event) dropBackup(j.event.code);
+        toast(j.resumed ? TS('t_resumed') : TS('t_new'));
+      } catch (e) {}
     }
   });
   $('evClose').addEventListener('click', async () => {

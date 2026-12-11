@@ -88,6 +88,7 @@
   <section id="view-karaoke">
     <h1 data-i18n="k_h1">Prenota il tuo brano</h1>
     <p class="lead" data-i18n="k_lead">Compila e invia: il gestore ti chiamerà quando è il tuo turno.</p>
+    <div class="notice ok" id="kSung" hidden style="text-align:center"></div>
     <div class="notice warn" id="kClosed" data-i18n="k_closed" hidden>Le prenotazioni karaoke sono chiuse in questo momento.</div>
     <form class="card" id="kForm" autocomplete="on" novalidate>
       <label for="kName"><span data-i18n="lbl_name">Il tuo nome</span> <span class="req">*</span></label>
@@ -187,6 +188,7 @@
       suffix_go_host: ' · vai dal gestore!', suffix_tell_host: ' · avvisa il gestore che ci sei',
       sent_at_prefix: 'Inviata alle ', pill_guessed: 'Indovinato!',
       winner_one: '🏆 Ha indovinato: ', winner_many: '🏆 Hanno indovinato: ', winner_end: '!',
+      sung_a: '🎤 Stasera sono state cantate ', sung_b: ' canzoni', sung_one: '🎤 Stasera è stata cantata 1 canzone',
       call_title: 'TOCCA A TE!', call_hint: 'Vai dal gestore, il microfono ti aspetta!', call_ok: 'Arrivo! 🏃', call_tab: '🎤 TOCCA A TE!',
       win_title: 'COMPLIMENTI!', win_hint: 'Hai indovinato! Passa dal gestore 🎉', win_ok: 'Grazie! 🎉', win_tab: '🏆 HAI INDOVINATO!'
     },
@@ -219,6 +221,7 @@
       suffix_go_host: ' · go to the host!', suffix_tell_host: " · let the host know you're here",
       sent_at_prefix: 'Sent at ', pill_guessed: 'Correct!',
       winner_one: '🏆 Winner: ', winner_many: '🏆 Winners: ', winner_end: '!',
+      sung_a: '🎤 Songs sung tonight: ', sung_b: '', sung_one: '🎤 1 song sung tonight',
       call_title: 'YOUR TURN!', call_hint: 'Go to the host, the mic is waiting!', call_ok: 'Coming! 🏃', call_tab: '🎤 YOUR TURN!',
       win_title: 'CONGRATS!', win_hint: 'You got it right! See the host 🎉', win_ok: 'Thanks! 🎉', win_tab: '🏆 YOU WON!'
     }
@@ -382,6 +385,9 @@
 
   function applyPublic() {
     applyMode(pub.eventMode || 'both');
+    const sc = pub.sung || 0;
+    $('kSung').hidden = !sc;
+    $('kSung').textContent = sc === 1 ? t('sung_one') : t('sung_a') + sc + t('sung_b');
     $('kClosed').hidden = pub.karaokeOpen; $('kBtn').disabled = !pub.karaokeOpen;
     $('gClosed').hidden = pub.gamesOpen; $('gBtn').disabled = !pub.gamesOpen;
     $('gTitleBox').hidden = !pub.gameTitle; $('gTitle').textContent = pub.gameTitle ? '🧩 ' + pub.gameTitle : '';

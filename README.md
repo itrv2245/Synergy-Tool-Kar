@@ -2,7 +2,7 @@
 
 **Karaoke & Giochi per la tua serata musicale**
 
-![Versione](https://img.shields.io/badge/versione-1.70-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
+![Versione](https://img.shields.io/badge/versione-1.80-ff3d9a) ![Licenza](https://img.shields.io/badge/licenza-MIT-7c5cff) ![Gratis](https://img.shields.io/badge/prezzo-gratis-2fd27f)
 
 ### [⬇️ Scarica l'ultima versione](https://github.com/itrv2245/Synergy-Tool-Kar/releases/latest)
 
@@ -162,8 +162,10 @@ Creato da **Renato** · Synergy Tool
 
 Dalla **v1.60** ogni festa può avere il suo **QR dedicato**, così le prenotazioni di una serata non si mescolano con quelle di un'altra e i link vecchi smettono di funzionare.
 
+**Dalla v1.80** il codice della serata funziona come una password: riaprendo la serata con **lo stesso codice** ritrovi la stessa lista, il contatore delle canzoni cantate e **lo stesso QR** (puoi stamparlo giorni prima). Le serate sono salvate nel file `dati-serate.json`; online su Render gratuito, se il server si riavvia, la dashboard propone di ripristinare i dati che aveva salvato.
+
 Nel pannello **🎟️ Serata** della dashboard:
-- **🎟️ Nuova serata** — crea un **codice e un QR nuovi** e azzera la lista. Puoi scegliere un codice tuo (es. `25DIC`) o lasciarlo generare a caso, e puoi aprirla anche **giorni prima** per stampare il QR.
+- **🎟️ Apri / riprendi serata** — scrivi il codice (es. `25DIC`): se esiste già **riprende quella serata** (stessa lista, stesso QR), se è nuovo crea una serata nuova (vuoto = codice casuale). Puoi aprirla anche **giorni prima** per stampare il QR. Spunta **Ricomincia da zero** per riusare un codice svuotando la lista.
 - **🔒 Chiudi serata** — blocca il codice/QR: nessuno può più prenotare (**🔓 Riapri** per riaprirla).
 
 Quando apri una serata scegli anche **cosa è attivo**: **🎤🧩 Karaoke + Giochi**, **🎤 Solo Karaoke** oppure **🧩 Solo Giochi**. Il cliente vede solo le schede abilitate.

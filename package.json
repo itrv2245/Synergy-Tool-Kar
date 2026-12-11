@@ -1,6 +1,6 @@
 {
   "name": "synergy-tool-karaoke",
-  "version": "1.70.0",
+  "version": "1.80.0",
   "description": "Synergy Tool - Prenotazioni karaoke e risposte ai giochi in tempo reale",
   "main": "server.js",
   "scripts": {

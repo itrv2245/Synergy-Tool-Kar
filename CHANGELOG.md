@@ -1,5 +1,17 @@
 # Novità
 
+## v1.80 (dicembre 2026)
+
+- **Il codice serata diventa la "password" della serata.** Con **🎟️ Apri / riprendi serata** scrivi un codice (es. `25DIC`):
+  - **stesso codice = stessa serata**: ritrovi la stessa lista, lo stesso contatore e **lo stesso QR**. Puoi stampare il QR giorni prima e riaprire la serata il giorno della festa;
+  - **codice nuovo = serata nuova** (vuoto = codice casuale, come prima);
+  - casella **"Ricomincia da zero"** se vuoi riusare un codice svuotando la sua lista.
+  - Le serate non vengono più cancellate quando ne apri un'altra: puoi passare da una all'altra.
+- **Le serate vengono salvate su file** (`dati-serate.json`): sul PC restano anche dopo aver chiuso e riaperto il programma.
+- **Copia di sicurezza nella dashboard (utile su Render gratuito).** Se il server online si addormenta o si riavvia e perde i dati, la dashboard del gestore ne ha una copia e propone **"Ripristinare i dati della serata?"** (prenotazioni, risposte e contatore). Le prenotazioni dei clienti mantengono lo stesso stato sui loro telefoni.
+- **Nuovo contatore 🎤 Canzoni cantate** nella dashboard: sale a ogni **✓ Cantato**, scende se annulli o elimini un cantato, **non** si azzera con "Togli i cantati" (si azzera solo con "Svuota tutto" o "Ricomincia da zero"). Anche i clienti vedono "Stasera sono state cantate N canzoni".
+- Compatibile con le versioni precedenti: i QR già stampati con `?e=CODICE` restano validi, basta riaprire la serata con lo stesso codice.
+
 ## v1.70 (dicembre 2026)
 
 - **Scelta delle schede all'avvio della serata.** Quando premi **Nuova serata** scegli cosa è attivo: **🎤🧩 Karaoke + Giochi**, **🎤 Solo Karaoke** oppure **🧩 Solo Giochi**. Il cliente vede solo le schede abilitate e il server rifiuta gli invii del tipo disattivato.
